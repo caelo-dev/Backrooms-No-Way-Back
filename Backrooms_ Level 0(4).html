@@ -57,7 +57,7 @@ const UP=[
  ['radar','Noclip Detector: points to the glitch',{battery:3,wire:3}],
  ['ward','Charm: creature is slower',{battery:5,scrap:10}]];
 const fresh=()=>({v:3,bag:{},up:{},taken:{},shelters:[],seed:Math.random()*1e6|0});
-let pitch=0,hz=125,S=fresh(),P,bag,sanity,mob,run=false,keys={},last=0,note='',noteT=0,audio;
+let pitch=0,hz=125,S=fresh(),P,bag,sanity,mob,run=false,keys={},last=0,note='',noteT=0;
 try{S=Object.assign(fresh(),JSON.parse(localStorage.br0||'{}'))}catch(e){}
 const save=()=>{try{localStorage.br0=JSON.stringify(S)}catch(e){}};
 if(S.v!=3){const previous=S;S=Object.assign(fresh(),{intro:previous.intro});save()}
@@ -114,7 +114,7 @@ function menu(html,btns){
 }
 function slider(){
  const l=document.createElement('label'),r=document.createElement('input');l.textContent='Volume ';r.type='range';r.min=0;r.max=1;r.step=.05;r.value=volume;
- r.oninput=()=>{volume=+r.value;if(master)master.gain.value=volume;for(const a of voices)a.volume=Math.max(0,Math.min(1,a._gain*volume));try{localStorage.brvol=volume}catch(e){}};l.append(r);$('box').append(l);
+ r.oninput=()=>{volume=+r.value;for(const a of voices)a.volume=Math.max(0,Math.min(1,a._gain*volume));try{localStorage.brvol=volume}catch(e){}};l.append(r);$('box').append(l);
  const f=document.createElement('label'),sel=document.createElement('select');f.textContent='Max FPS ';f.style.display='block';
  for(const v of[30,60,90,120,144,0])sel.add(new Option(v||'Unlimited',v));sel.value=maxFps;
  sel.onchange=()=>{maxFps=+sel.value;try{localStorage.brfps=maxFps}catch(e){}};f.append(sel);$('box').append(f);
@@ -124,7 +124,7 @@ try{maxFps=+localStorage.brfps||0}catch(e){}
 function main(){
  queue=[];bannerT=0;
  menu('<h1>Backrooms<br>Level 0</h1><p>Yellow walls. Humming lights. Is there a way out?</p>',[
-  ['Play solo',()=>{leaveRoom();start()}],['Host a room',()=>nameScreen('create')],['Join a room',()=>nameScreen('join')],['Sound: '+(mute?'off':'on'),()=>{mute=!mute;try{localStorage.brmute=+mute}catch(e){}if(audio){mute?audio.suspend():audio.resume()}mute?silenceSfx():syncLoop('hum',!!run&&!S.loop,.16);main()}],['Picture: '+(retro?'Retro':'Sharp'),()=>{retro=!retro;try{localStorage.brretro=+retro}catch(e){}main()}],['Flashing effects: '+(calm?'reduced':'on'),()=>{calm=!calm;main()}],['How to play',()=>menu('<h1>How to play</h1><p>There is no map and no reliable way back. Follow the halls, listen, and trust your eyes carefully. The level may change when you look away.</p><p>Find a section of wall that flickers, then walk into it. WASD move · mouse look · Shift run · Esc pause.</p>',[['Back',main]])],
+  ['Play solo',()=>{leaveRoom();start()}],['Host a room',()=>nameScreen('create')],['Join a room',()=>nameScreen('join')],['Sound: '+(mute?'off':'on'),()=>{mute=!mute;try{localStorage.brmute=+mute}catch(e){}mute?silenceSfx():syncLoop('hum',!!run&&!S.loop,.16);main()}],['Picture: '+(retro?'Retro':'Sharp'),()=>{retro=!retro;try{localStorage.brretro=+retro}catch(e){}main()}],['Flashing effects: '+(calm?'reduced':'on'),()=>{calm=!calm;main()}],['How to play',()=>menu('<h1>How to play</h1><p>There is no map and no reliable way back. Follow the halls, listen, and trust your eyes carefully. The level may change when you look away.</p><p>Find a section of wall that flickers, then walk into it. WASD move · mouse look · Shift run · Esc pause.</p>',[['Back',main]])],
   ['Erase save',()=>{S=fresh();bag=S.bag;P=null;newWorld();say('');main()}]]);
  title=true;built='';drawCamps();slider();$('ui').style.background='linear-gradient(90deg,#000d,#0003)';
  if(S.loop)$('box').querySelector('h1').insertAdjacentHTML('afterend',`<p>Deepest: ${levelName(S.best||S.loop)}</p>`);
@@ -189,11 +189,9 @@ function openCell(){for(;;){const x=Math.floor(Math.random()*60-30),y=Math.floor
 function start(){
  bag=S.bag;
  if(!P){vit=full();quiet=45;const at={x:1.5,y:1.5};P={x:at.x,y:at.y,a:0};sanity=100;mob=null}
-  if(!audio&&!mute)try{audio=new AudioContext();master=audio.createGain();master.gain.value=volume;master.connect(audio.destination)}catch(e){}
  lastLoop=S.loop||0;lastBag=count();built=from='';drawCamps();syncLoop('hum',!S.loop,.16);
  resume();
- if(!S.intro){intro={t:0,eye:.08,pitch:1.2,roll:.4};P.a=0;
-  if(master){master.gain.setValueAtTime(0,audio.currentTime);master.gain.linearRampToValueAtTime(volume,audio.currentTime+3)}}
+ if(!S.intro){intro={t:0,eye:.08,pitch:1.2,roll:.4};P.a=0}
 }
 function lock(){if(matchMedia('(pointer:fine)').matches&&cv.requestPointerLock)try{const p=cv.requestPointerLock();p&&p.catch(()=>{})}catch(e){}}
 function resume(){$('ui').style.display='none';run=true;keys={};cv.style.cursor='none';syncLoop('hum',!S.loop,.16);lock()}
@@ -226,7 +224,7 @@ function shelterMenu(h){
 const look=v=>pitch=Math.max(-1.57,Math.min(1.57,pitch+v*.005));
 let duck=false,eye=.5,blackout=0,nextDark=30,amb=6,beat=0,flickerSoundCooldown=0;
 const crouch=()=>{duck=!duck;say(duck?'You lower yourself onto the damp carpet.':'You stand again.')};
-let master=null,calm=false,hit=0,flickT=0,flickNext=3,level=1,tick=0;
+let calm=false,hit=0,flickT=0,flickNext=3,level=1,tick=0;
 function hide(){
  for(let i=0;i<80;i++){
   const x=Math.floor(P.x+Math.random()*16-8),y=Math.floor(P.y+Math.random()*16-8),[nx,ny]=[[1,0],[-1,0],[0,1],[0,-1]][i%4],
@@ -244,7 +242,7 @@ function watched(lit){
 function grab(){
  const to=Math.atan2(mob.y-P.y,mob.x-P.x);
  for(const k of[0,.8,-.8,1.6,-1.6,2.4,-2.4,3.14]){const a=to+k;if(![.3,.5,.7,.9].some(r=>wall(Math.floor(P.x+Math.cos(a)*r),Math.floor(P.y+Math.sin(a)*r)))){P.a=a;break}}
- scare=2.4;hit=0;pitch=0;duck=false;blackout=0;keys={};say('');noise(120,40,.6,.4);
+ scare=2.4;hit=0;pitch=0;duck=false;blackout=0;keys={};say('');playSfx('transition',.38);
 }
 function wake(){
  S.caught=(S.caught||0)+1;vit=full();quiet=40;
@@ -272,7 +270,7 @@ function survive(dt,moving){
  if(!vit.health){wake();vit=full();say('You collapsed.')}
  return sprint;
 }
-let hid=false,hum=null,buzz=null;
+let hid=false;
 function update(dt){
  const k=keys;
  look(((k.KeyR||k.PageUp?1:0)-(k.KeyF||k.PageDown?1:0))*180*dt);
@@ -283,7 +281,7 @@ function update(dt){
  if(free(P.x+dx,P.y))P.x+=dx;if(free(P.x,P.y+dy))P.y+=dy;
  if(mob?.ghost){mob.ghost-=dt;if(mob.ghost<=0)mob=null}
  sanity=Math.max(0,sanity-(blackout>0?.16:.035)*dt);
- if(sanity<=0){sanity=100;pitch=0;keys={};blackout=2;P.a+=Math.PI;S.lost=(S.lost||0)+1;say('You stop. When you look up, the hall is different.');noise(170,55,.8,.2)}
+ if(sanity<=0){sanity=100;pitch=0;keys={};blackout=2;P.a+=Math.PI;S.lost=(S.lost||0)+1;say('You stop. When you look up, the hall is different.');playSfx('flicker',.18)}
 }
 
 function tex(n,fn){const c=document.createElement('canvas');c.width=c.height=n;const q=c.getContext('2d');fn(q,(col,x,y,w,h)=>{q.fillStyle=col;q.fillRect(x,y,w,h)});return c}
@@ -295,8 +293,25 @@ for(const[x,h]of[[21,46],[23,30],[90,62],[93,24]])r('#3c2a0a55',x,0,2,h);
 r('#6f6238',66,70,11,17);r('#d8cc8a',66,70,2,17);r('#4a3c14',0,116,128,12);r('#2b2108',0,116,128,2);for(const[a,b]of[[0,26],[126,96]]){const G=q.createLinearGradient(0,a,0,b);G.addColorStop(0,'#000a');G.addColorStop(1,'#0000');q.fillStyle=G;q.fillRect(0,Math.min(a,b),128,Math.abs(b-a))}});
 const grime=(r,n,size)=>{for(let i=0;i<n;i++)r(['#0003','#0005','#5b2c1644','#fff1'][i%4],i*53%size,i*i*31%size,2+i%5,2+i%7)};
 const T=THREE,R=new T.WebGLRenderer({canvas:cv}),scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.05,60),remoteActors=new Map();
-function makeRemoteActor(id){let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))>>>0;const g=new T.Group(),color=new T.Color().setHSL((n%360)/360,.35,.72),m=new T.MeshBasicMaterial({color,transparent:true,opacity:.72});
- const body=new T.Mesh(new T.BoxGeometry(.32,.56,.2),m),head=new T.Mesh(new T.SphereGeometry(.14,8,6),m),legs=[-.08,.08].map(x=>{const leg=new T.Mesh(new T.BoxGeometry(.11,.28,.14),m);leg.position.set(x,.14,0);return leg}),feet=[-.08,.08].map(x=>{const foot=new T.Mesh(new T.BoxGeometry(.14,.07,.2),m);foot.position.set(x,.035,.025);return foot});body.position.y=.55;head.position.y=.92;g.add(body,head,...legs,...feet);scene.add(g);return g}
+function makeRemoteActor(id){
+ let seed=0;for(const c of id)seed=(seed*31+c.charCodeAt(0))>>>0;
+ const g=new T.Group(),hue=(seed%360)/360,shirtColor=new T.Color().setHSL(hue,.34,.48),shirtCanvas=document.createElement('canvas'),pantsCanvas=document.createElement('canvas');
+ function fabric(canvas,color,salt){canvas.width=canvas.height=64;const q=canvas.getContext('2d');q.fillStyle=color;q.fillRect(0,0,64,64);let r=seed^salt;const rand=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296};for(let i=0;i<130;i++){q.fillStyle=rand()>.5?'#ffffff12':'#00000018';q.fillRect(rand()*64|0,rand()*64|0,1+rand()*3|0,1+rand()*4|0)}q.fillStyle='#00000028';q.fillRect(8,0,2,64);q.fillRect(54,0,2,64);q.fillStyle='#ffffff18';q.fillRect(9,0,1,64);return new T.CanvasTexture(canvas)}
+ const shirtTex=fabric(shirtCanvas,'#'+shirtColor.getHexString(),17),pantsTex=fabric(pantsCanvas,'#45484b',41);shirtTex.magFilter=pantsTex.magFilter=T.NearestFilter;shirtTex.minFilter=pantsTex.minFilter=T.NearestFilter;
+ const shirt=new T.MeshBasicMaterial({map:shirtTex}),pants=new T.MeshBasicMaterial({map:pantsTex}),skin=new T.MeshBasicMaterial({color:0xbba38a}),hair=new T.MeshBasicMaterial({color:0x292621}),eye=new T.MeshBasicMaterial({color:0x171614});
+ const cube=(parent,material,size,pos)=>{const o=new T.Mesh(new T.BoxGeometry(...size),material);o.position.set(...pos);parent.add(o);return o},ball=(parent,material,r,pos)=>{const o=new T.Mesh(new T.SphereGeometry(r,5,4),material);o.position.set(...pos);parent.add(o);return o};
+ const pelvis=new T.Group();pelvis.position.y=.77;g.add(pelvis);cube(pelvis,pants,[.3,.19,.19],[0,0,0]);
+ const torso=new T.Group();torso.position.y=.85;g.add(torso);cube(torso,shirt,[.37,.42,.22],[0,.21,0]);cube(torso,skin,[.1,.12,.1],[0,.49,0]);
+ const head=new T.Group();head.position.set(0,1.39,0);g.add(head);cube(head,skin,[.24,.27,.22],[0,.12,0]);cube(head,hair,[.25,.075,.23],[0,.26,0]);cube(head,eye,[.035,.025,.012],[-.052,.14,.116]);cube(head,eye,[.035,.025,.012],[.052,.14,.116]);
+ const arms=[],legs=[];
+ for(const side of[-1,1]){
+  const shoulder=new T.Group();shoulder.position.set(side*.235,1.2,0);g.add(shoulder);ball(shoulder,shirt,.075,[0,0,0]);cube(shoulder,shirt,[.125,.25,.13],[0,-.13,0]);
+  const elbow=new T.Group();elbow.position.y=-.255;shoulder.add(elbow);ball(elbow,skin,.061,[0,0,0]);cube(elbow,shirt,[.105,.235,.11],[0,-.12,0]);cube(elbow,skin,[.09,.09,.095],[0,-.285,.015]);arms.push({shoulder,elbow});
+  const hip=new T.Group();hip.position.set(side*.09,.69,0);g.add(hip);cube(hip,pants,[.14,.33,.15],[0,-.165,0]);
+  const knee=new T.Group();knee.position.y=-.33;hip.add(knee);ball(knee,pants,.067,[0,0,0]);cube(knee,pants,[.12,.31,.13],[0,-.15,0]);cube(knee,hair,[.145,.075,.22],[0,-.315,.035]);legs.push({hip,knee});
+ }
+ g.userData={rig:{torso,head,arms,legs,phase:seed/1000}};scene.add(g);return g;
+}
 scene.background=new T.Color(0);scene.fog=new T.Fog(0,1,9);cam.rotation.order='YXZ';
 const map=(c,rx=1,ry=rx)=>{const t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t};
 const mat=o=>new T.MeshBasicMaterial(o);
@@ -385,12 +400,7 @@ const limbs=[-1,1].map(side=>{
  strip(hip,.033,.022,.24);strip(knee,.026,.035,.23);return{side,sh,el,hip,knee}});
 const tails=[-.08,0,.07].map((x,i)=>{const t=joint(creature,x,.4-i*.03,-.015);strip(t,.025,.012,.5);return t});
 scene.add(creature);scene.add(loot);
-let walk=0,prev=0,foot=0,scare=0;
-function noise(freq,end,len,vol,pan){
- if(!audio)return;const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();
- o.type='sawtooth';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
- v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v);let out=master;if(pan&&audio.createStereoPanner){const n=audio.createStereoPanner();n.pan.value=pan;n.connect(out);out=n}v.connect(out);o.start(t);o.stop(t+len);
-}
+let walk=0,prev=0,foot=0,scare=0,creatureFootstepAt=0;
 function animate(){
  const now=performance.now()/1000,dt=Math.min(.05,now-prev);prev=now;
  creature.visible=!!mob||scare>0;if(!creature.visible)return;
@@ -398,7 +408,7 @@ function animate(){
  if(scare>0){const e=3.2-scare,lunge=Math.max(0,Math.min(1,(e-.8)/.25)),a=P.a,D=.73-.33*lunge,j=lunge*.025;
   x=P.x+Math.cos(a)*D+(Math.random()-.5)*j;z=P.y+Math.sin(a)*D+(Math.random()-.5)*j;y=-.22+(Math.random()-.5)*j;walk+=dt*14}
  else{x=mob.x;z=mob.y;const d=Math.hypot(P.x-x,P.y-z);near=Math.max(0,1-d/4);open=mob.peel;move=!mob.seen&&open>=1;
-  if(move){walk+=dt*(5+near*5);const step=Math.floor(walk/Math.PI);if(step!=foot){foot=step;noise(2600,400,.12,Math.max(.005,.12*(1-d/11)),Math.sin(Math.atan2(z-P.y,x-P.x)-P.a))}}
+  if(move){walk+=dt*(5+near*5);const step=Math.floor(walk/Math.PI);if(step!=foot){foot=step;if(performance.now()>creatureFootstepAt){creatureFootstepAt=performance.now()+360;playSfx('walk',Math.max(.025,.11*(1-d/11)))}}}
   if(open<1)turn=Math.atan2(mob.nx,mob.ny);
   if(wall(Math.floor(x),Math.floor(z)))narrow=.15}
  creature.position.set(x,y,z);creature.rotation.y=turn!=null?turn:Math.atan2(P.x-x,P.y-z);creature.scale.set(narrow,1,1);
@@ -420,10 +430,10 @@ function fear(px,py){
  if(home){blackout=0;nextDark=Math.max(nextDark,15)}else{
   const wasBlackout=blackout>0;blackout=Math.max(0,blackout-dt);if(wasBlackout&&blackout===0)playSfx('flicker',.2);
   if((nextDark-=dt)<0){nextDark=30+Math.random()*40;blackout=3+Math.random()*3;playSfx('flicker',.25);say('The lights went out.')}
-  if((amb-=dt)<0){amb=5+Math.random()*12;if(Math.random()<.4)[0,450,900].forEach(ms=>setTimeout(()=>rustle(500,.15,.2),ms));const f=40+Math.random()*300;noise(f,f*(Math.random()<.5?.4:1.8),.3+Math.random()*2,.04)}
+  if((amb-=dt)<0){amb=5+Math.random()*12;if(Math.random()<.12)playSfx('outpost',.025)}
  }
  const d=mob?Math.hypot(mob.x-P.x,mob.y-P.y):99,danger=Math.max(home?0:(60-sanity)/60,1-d/8,0);
- if((beat-=dt)<0&&danger>0){beat=hid?1.7:1.1-danger*.7;noise(55,30,.15,.5*danger+.1);setTimeout(()=>noise(48,28,.15,.3*danger),160)}
+ if((beat-=dt)<0&&danger>0)beat=hid?1.7:1.1-danger*.7;
  let far=(S.up.lamp?12:7)*(home?1.3:1);
  flickerSoundCooldown-=dt;
  if((flickNext-=dt)<0){flickNext=2+Math.random()*6;flickT=.4+Math.random()*1.2;if(flickerSoundCooldown<=0){playSfx('flicker',.16);flickerSoundCooldown=24+Math.random()*35}if(!home&&!mob&&!calm&&Math.random()<.06){const g=hide();if(g){g.ghost=1.4;mob=g}}}
@@ -431,7 +441,6 @@ function fear(px,py){
  flickT=Math.max(0,flickT-dt);
  const lit=scare>0?.3:home?.6+level*.4:level;far*=.55+lit*.45;
  const lv=LEVEL[Math.min(2,S.loop||0)];ceil.material.color.setRGB(...lv).multiplyScalar(blackout>0?.08:lit);carpet.material.color.setRGB(...lv);
- if(hum){const on=blackout>0?0:lit;hum.gain.setTargetAtTime(.01*on,audio.currentTime,.05);buzz.gain.setTargetAtTime(.003*on,audio.currentTime,.05)}
  far*=(zone(px,py)?.75:1)*(1-Math.min(.25,.07*(S.loop||0)));
  if(blackout>0)far=S.up.lamp?3.5:2.2;
  scene.fog.far=scare>0?4:far;
@@ -456,7 +465,17 @@ function frustum(){
  halls.count=h;halls.instanceColor.needsUpdate=halls.instanceMatrix.needsUpdate=true;
  const e=gap();rift.visible=!!S.loop?false:seen.has(Math.floor(e.x)+','+Math.floor(e.y))&&Math.hypot(e.x-P.x,e.y-P.y)<far&&exitFlicker>.15;
  for(const o of[...loot.children,...props.children])o.visible=seen.has(o.userData.cell)&&o.position.distanceTo(cam.position)<far&&view.intersectsSphere(new T.Sphere(point.copy(o.position).setY(.45),.8));
- for(const[id,p]of remotePlayers){let g=remoteActors.get(id);if(!g){g=makeRemoteActor(id);g.position.set(p.x,0,p.y);g.rotation.y=-p.angle;remoteActors.set(id,g)}const dx=p.x-g.position.x,dz=p.y-g.position.z,dist=Math.hypot(dx,dz);if(dist>4){g.position.set(p.x,0,p.y);g.rotation.y=-p.angle}else{const alpha=1-Math.exp(-remoteFrameDt*14);g.position.x+=dx*alpha;g.position.z+=dz*alpha;const target=-p.angle,turn=mod(target-g.rotation.y+Math.PI,Math.PI*2)-Math.PI;g.rotation.y+=turn*alpha}g.visible=p.level==(S.loop||0)&&seen.has(Math.floor(p.x)+','+Math.floor(p.y))&&Math.hypot(g.position.x-P.x,g.position.z-P.y)<far&&view.intersectsSphere(new T.Sphere(point.set(g.position.x,.6,g.position.z),.6))}
+ for(const[id,p]of remotePlayers){
+  let g=remoteActors.get(id);if(!g){g=makeRemoteActor(id);g.position.set(p.x,0,p.y);g.rotation.y=Math.PI/2-p.angle;remoteActors.set(id,g)}
+  const ox=g.position.x,oz=g.position.z,dx=p.x-ox,dz=p.y-oz,dist=Math.hypot(dx,dz),target=Math.PI/2-p.angle;
+  if(dist>4){g.position.set(p.x,0,p.y);g.rotation.y=target}
+  else{const alpha=1-Math.exp(-remoteFrameDt*14);g.position.x+=dx*alpha;g.position.z+=dz*alpha;const turn=mod(target-g.rotation.y+Math.PI,Math.PI*2)-Math.PI;g.rotation.y+=turn*alpha}
+  const speed=dist>4?0:Math.min(4,Math.hypot(g.position.x-ox,g.position.z-oz)/Math.max(.001,remoteFrameDt)),rig=g.userData.rig;rig.phase+=speed*remoteFrameDt*8;
+  const swing=Math.sin(rig.phase)*Math.min(1,speed/1.1);rig.torso.position.y=.85+(speed>.1?Math.abs(Math.sin(rig.phase*2))*.014:Math.sin(performance.now()*.001+id.length)*.004);rig.head.rotation.z=Math.sin(performance.now()*.0012+id.length)*.025;
+  rig.legs[0].hip.rotation.x=swing*.75;rig.legs[1].hip.rotation.x=-swing*.75;rig.legs[0].knee.rotation.x=Math.max(0,-swing)*.65;rig.legs[1].knee.rotation.x=Math.max(0,swing)*.65;
+  rig.arms[0].shoulder.rotation.x=-swing*.52;rig.arms[1].shoulder.rotation.x=swing*.52;rig.arms[0].elbow.rotation.x=.12+Math.max(0,swing)*.22;rig.arms[1].elbow.rotation.x=.12+Math.max(0,-swing)*.22;
+  g.visible=p.level==(S.loop||0)&&seen.has(Math.floor(g.position.x)+','+Math.floor(g.position.z))&&Math.hypot(g.position.x-P.x,g.position.z-P.y)<far&&view.intersectsSphere(new T.Sphere(point.set(g.position.x,.8,g.position.z),.9));
+ }
 }
 function cull(){
  const key=Math.round(P.x*8)+','+Math.round(P.y*8);if(key==from)return;from=key;
@@ -482,12 +501,12 @@ function flashlight(){
  if(!run||scare>0||cool>Date.now())return;
  if(bag.battery){if(!--bag.battery)delete bag.battery;}
  else return say('The flash needs a battery.');
- cool=Date.now()+4000;noise(3000,6000,.25,.15);save();
+ cool=Date.now()+4000;playSfx('flicker',.16);save();
  if(!calm){const z=$('zap').style;z.transition='none';z.opacity=.7;requestAnimationFrame(()=>requestAnimationFrame(()=>{z.transition='opacity .6s';z.opacity=0}))}
  if(mob&&watched(true)){mob.stun=3;say('It recoils. Run!')}else say('Flash.');
 }
 function tape(){if(run&&!(scare>0)){const tx=P.x+Math.cos(P.a)*.45,ty=P.y+Math.sin(P.a)*.45,old=marks.children.find(o=>o.material==tapeMat&&Math.hypot(o.position.x-tx,o.position.z-ty)<.3);
-  if(old){marks.remove(old);return rustle(2000,.1,.15)}mark(tapeMat,P.x+Math.cos(P.a)*.45,P.y+Math.sin(P.a)*.45,.07,.34,-P.a-Math.PI/2);rustle(3000,.1,.15)}}
+  if(old){marks.remove(old);return}mark(tapeMat,P.x+Math.cos(P.a)*.45,P.y+Math.sin(P.a)*.45,.07,.34,-P.a-Math.PI/2)}}
 // Level 0 gives way to the concrete halls of Level 1.
 const LEVEL=[[1,1,1],[.63,.69,.78]],levelName=n=>'Level '+Math.min(1,n);
 const sheltered=()=>P&&S.shelters.find(h=>h.fuel>0&&Math.hypot(P.x-h.x,P.y-h.y)<1.3);
@@ -517,14 +536,14 @@ function shiftUnseen(){
 }
 function riftCheck(dt){
  if(!S.loop){const d=Math.hypot(rift.position.x-P.x,rift.position.z-P.y);exitFlicker=Math.random()>.12?(.45+Math.random()*.55):.03;
-  if(d<8&&(hiss-=dt)<0){hiss=.4+d/24;rustle(4200,.12*(1-d/8),.25)}
+  if(d<8&&(hiss-=dt)<0)hiss=.4+d/24;
   if(d<.85&&(!online||netId===netOwnerId)){S.loop=1;S.best=1;rift.clear();const nextSeed=Math.random()*1e6|0;newWorld(nextSeed);P.x=1.5;P.y=1.5;P.a=0;sanity=100;syncLoop('hum',false);playSfx('transition',.42);if(online)sendNet({type:'level',level:1,seed:nextSeed});banner('LEVEL 1','The yellow halls give way to concrete.');save()}
  }
  if((shiftTimer-=dt)<0){shiftTimer=42+Math.random()*35;shiftUnseen()}
  if((keep-=dt)<0){keep=10;save()}
 }
 let stay=false;
-function noclip(){S.loop=1;S.best=1;mob=null;newWorld();P.x=1.5;P.y=1.5;quiet=40;noise(2000,30,1.5,.4)}
+function noclip(){S.loop=1;S.best=1;mob=null;newWorld();P.x=1.5;P.y=1.5;quiet=40;playSfx('transition',.35)}
 // props you can use
 const used={};
 function nearest(kinds,r,facing){
@@ -537,10 +556,10 @@ const usable=()=>nearest(['boxes','door','tv','breaker'],1.2,true);
 const LABEL={boxes:'search the boxes',door:'try the door',tv:'tune the TV',breaker:'flip the breaker'};
 function use(q){
  used[q.x+','+q.y]=1;
- if(q.kind=='boxes'){if(Math.random()<.6){const k=Math.random()<.65?'scrap':'battery';const n=S.up.bag?2:1;bag[k]=(bag[k]||0)+n;say('Found '+(n>1?n+' × ':'')+TYPES[k][0]+' in the boxes.')}else say('Empty.');rustle(1800,.2,.3)}
- if(q.kind=='door'){[0,250,500].forEach(t=>setTimeout(()=>rustle(300,.5,.2),t));sanity=Math.max(1,sanity-8);if(Math.random()<.4){blackout=2;say('Something knocked back.')}else say('It opens onto solid wall.')}
+ if(q.kind=='boxes'){if(Math.random()<.6){const k=Math.random()<.65?'scrap':'battery';const n=S.up.bag?2:1;bag[k]=(bag[k]||0)+n;say('Found '+(n>1?n+' × ':'')+TYPES[k][0]+' in the boxes.')}else say('Empty.');playSfx('crate',.16)}
+ if(q.kind=='door'){playSfx('crate',.2);sanity=Math.max(1,sanity-8);if(Math.random()<.4){blackout=2;say('Something knocked back.')}else say('It opens onto solid wall.')}
  if(q.kind=='breaker'){built='';playSfx('flicker',.2);blackout=0;nextDark=60;say('The lights come back.')}
- if(q.kind=='tv'){noise(900,40,.5,.15);const h=S.shelters.at(-1),e=gap();say('Static: glitch '+arrow(e.x,e.y)+(h?' · shelter '+arrow(h.x,h.y):''))}
+ if(q.kind=='tv'){playSfx('flicker',.16);const h=S.shelters.at(-1),e=gap();say('Static: glitch '+arrow(e.x,e.y)+(h?' · shelter '+arrow(h.x,h.y):''))}
  save();
 }
 let tvT=0,pant=0,bob=0;
@@ -573,33 +592,21 @@ const arrow=(x,y)=>'↑↗→↘↓↙←↖'[mod(Math.round((Math.atan2(y-P.y,x
 function hud(){
  $('hud').innerHTML=`<div class="card">${levelName(S.loop||0)}${online?` · Room ${netCode} · ${remotePlayers.size+1}/4 wanderers`:''}<br>${S.loop?'Concrete corridors. A pipe knocks somewhere overhead.':'Yellow halls. The lights keep humming.'}<br><small>WASD move · mouse look · Shift run · Esc pause</small></div>`;
 }
-let stride=0,buffer=null;
-function rustle(freq,vol,len){
- if(!audio)return;
- if(!buffer){buffer=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);const d=buffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
- const t=audio.currentTime,o=audio.createBufferSource(),f=audio.createBiquadFilter(),v=audio.createGain();
- o.buffer=buffer;f.type='lowpass';f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(80,t+len);
- v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(f);f.connect(v);v.connect(master);o.start(t,Math.random()*.5);o.stop(t+len);
-}
 // banners, chimes, tutorial, intro, title
 let queue=[],bannerT=0,lastLoop=0,lastBag=0,step3=12,intro=null,title=false;
 const banner=(a,b,t=3)=>queue.push([a,b,t]);
-function chime(notes){
- if(!audio||mute)return;
- notes.forEach((f,i)=>{const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime+i*.14;o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(v);v.connect(master);o.start(t);o.stop(t+.4)});
-}
 function sighting(){
  for(const d of[6,5,4])for(const k of[0,.2,-.2,.4,-.4]){
   const a=P.a+k,c=Math.cos(a),n=Math.sin(a);let clear=true;
   for(let r=.3;r<=d;r+=.2)if(wall(Math.floor(P.x+c*r),Math.floor(P.y+n*r))){clear=false;break}
   if(!clear)continue;
-  mob={x:P.x+c*d,y:P.y+n*d,nx:-c,ny:-n,peel:1,seen:true,ghost:1.15,lost:0};flickT=.5;noise(3000,200,.6,.045);return;
+  mob={x:P.x+c*d,y:P.y+n*d,nx:-c,ny:-n,peel:1,seen:true,ghost:1.15,lost:0};flickT=.5;playSfx('transition',.08);return;
  }
 }
 const count=()=>Object.values(bag).reduce((a,b)=>a+b,0);
 function watchProgress(dt){
- if(!S.loop&&(quiet-=dt)<0){quiet=55+Math.random()*65;if(Math.random()<.38){say(['A voice turns into static.','Something scratches inside the wall.','The fluorescent hum drops out for a moment.'][Math.random()*3|0]);noise(1100,240,.7,.045);if(!mob&&Math.random()<.22)sighting()}}
- if(S.loop&&(quiet-=dt)<0){quiet=30+Math.random()*50;if(Math.random()<.3){say('A pipe knocks overhead.');noise(180,65,.4,.06)}}
+ if(!S.loop&&(quiet-=dt)<0){quiet=55+Math.random()*65;if(Math.random()<.38){say(['A voice turns into static.','Something scratches inside the wall.','The fluorescent hum drops out for a moment.'][Math.random()*3|0]);playSfx('outpost',.025);if(!mob&&Math.random()<.22)sighting()}}
+ if(S.loop&&(quiet-=dt)<0){quiet=30+Math.random()*50;if(Math.random()<.3){say('A pipe knocks overhead.');playSfx('crate',.08)}}
  $('tip').textContent='';
 }
 function showBanner(dt){
@@ -610,7 +617,6 @@ function showBanner(dt){
 const DOOR=0,ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
 function endIntro(){
  intro=null;S.intro=1;save();P.a=DOOR;pitch=0;eye=.5;$('fade').style.opacity=0;$('cap').textContent='';
- if(master){master.gain.cancelScheduledValues(audio.currentTime);master.gain.value=volume}
 }
 function playIntro(dt){
  const t=intro.t+=dt,k=ease((t-2)/3);
