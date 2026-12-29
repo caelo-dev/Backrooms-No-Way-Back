@@ -403,7 +403,7 @@ function furnish(px,py){
 const paper=mat({map:map(WALL),side:T.DoubleSide});
 const grinTexture=new T.TextureLoader().load('assets/grinning-entity.png');
 const grinMaterial=new T.SpriteMaterial({map:grinTexture,fog:false,depthWrite:false});
-const grinSprite=new T.Sprite(grinMaterial);grinSprite.scale.set(1.72,1.46,1);grinSprite.visible=false;scene.add(grinSprite);
+const grinSprite=new T.Sprite(grinMaterial);grinSprite.scale.set(.98,.82,1);grinSprite.visible=false;scene.add(grinSprite);
 let grinTimer=0,spiderLife=0,spiderCooldown=28+Math.random()*18,spiderFacing=0;
 const spider=new T.Group(),spiderShell=new T.MeshBasicMaterial({color:0x090909}),spiderShade=new T.MeshBasicMaterial({color:0x211f1c}),spiderGlint=new T.MeshBasicMaterial({color:0x666159});
 function spiderBlob(parent,pos,scale,material){const m=new T.Mesh(new T.SphereGeometry(1,36,28),material);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
@@ -430,14 +430,14 @@ function spawnGrin(force=false){
  if(!P||(!force&&calm))return false;
  if(force&&blackout<=0)blackout=2.2;
  for(const side of[Math.random()<.5?-1:1,0]){const a=P.a+side*(.82+Math.random()*.38),d=2.1+Math.random()*.35;if(!clearRay(P.x,P.y,d,a))continue;
-  grinSprite.position.set(P.x+Math.cos(a)*d,1.48,P.y+Math.sin(a)*d);grinTimer=2.1+Math.random()*1.7;grinMaterial.opacity=1;return true}
+  grinSprite.position.set(P.x+Math.cos(a)*d,1.05,P.y+Math.sin(a)*d);grinTimer=2.1+Math.random()*1.7;grinMaterial.opacity=1;return true}
  return false;
 }
 const trailMat=new T.MeshBasicMaterial({color:0x171611});
 function spawnSpider(force=false){
  if(!P||(!force&&(calm||S.loop)))return false;
- for(let i=0;i<12;i++){const a=P.a+(Math.random()-.5)*.62,d=4+Math.random()*2.2;if(!clearRay(P.x,P.y,d,a))continue;
-  spider.position.set(P.x+Math.cos(a)*d,0,P.y+Math.sin(a)*d);spiderFacing=Math.atan2(P.x-spider.position.x,P.y-spider.position.z);spiderLife=7+Math.random()*6;spider.visible=true;for(let i=0;i<3;i++)mark(trailMat,spider.position.x+(Math.random()-.5)*.8,spider.position.z+(Math.random()-.5)*.8,.12+Math.random()*.1,.18+Math.random()*.18,Math.random()*Math.PI,Date.now()+120000);return true}
+ for(let i=0;i<12;i++){const a=P.a+(Math.random()-.5)*.62,d=4.5+Math.random()*1.8;if(!clearRay(P.x,P.y,d,a))continue;
+  spider.scale.setScalar(.42);spider.position.set(P.x+Math.cos(a)*d,0,P.y+Math.sin(a)*d);spiderFacing=Math.atan2(P.x-spider.position.x,P.y-spider.position.z);spiderLife=7+Math.random()*6;spider.visible=true;for(let i=0;i<3;i++)mark(trailMat,spider.position.x+(Math.random()-.5)*.4,spider.position.z+(Math.random()-.5)*.4,.07+Math.random()*.04,.08+Math.random()*.08,Math.random()*Math.PI,Date.now()+120000);return true}
  return false;
 }
 function animate(){
