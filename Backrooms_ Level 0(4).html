@@ -51,6 +51,7 @@ button:disabled{opacity:.4}
 <div id="hud"></div><div id="msg"></div><button id="use">Interact (E)</button>
 <div id="ui"><div id="box"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),W=400,H=250;
 const TYPES={scrap:['Scrap','#b8b8b8'],wire:['Wire','#e0602c'],battery:['Battery','#3fb45a'],water:['Almond water','#cfe8ff'],food:['Canned food','#c96']};
@@ -404,29 +405,13 @@ const paper=mat({map:map(WALL),side:T.DoubleSide});
 const grinTexture=new T.TextureLoader().load('assets/grinning-entity.png');
 const grinMaterial=new T.SpriteMaterial({map:grinTexture,fog:false,depthWrite:false});
 const grinSprite=new T.Sprite(grinMaterial);grinSprite.scale.set(.72,.60,1);grinSprite.visible=false;scene.add(grinSprite);
-let grinTimer=0,bacteriaLife=0,bacteriaCooldown=28+Math.random()*18,bacteriaFacing=0;
-const bacteria=new T.Group(),bacteriaShell=new T.MeshBasicMaterial({color:0x302d28}),bacteriaShade=new T.MeshBasicMaterial({color:0x514b41}),bacteriaGlint=new T.MeshBasicMaterial({color:0x918777});
-function bacteriaBlob(parent,pos,scale,material){const m=new T.Mesh(new T.SphereGeometry(1,36,28),material);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
-function bacteriaLimb(points,radius,material){const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));const m=new T.Mesh(new T.TubeGeometry(curve,64,radius,10,false),material);bacteria.add(m);for(let i=1;i<points.length-1;i++)bacteriaBlob(bacteria,points[i],[radius*1.65,radius*1.8,radius*1.65],i%2?bacteriaShade:material);return m}
-// Bacteria: a lumpy crown above a narrow body, with two long arms and two legs.
-bacteriaBlob(bacteria,[.14,3.05,-.08],[.51,.38,.53],bacteriaShell);
-bacteriaBlob(bacteria,[-.34,3.00,.12],[.32,.29,.38],bacteriaShade);
-bacteriaBlob(bacteria,[.35,3.12,.18],[.32,.34,.31],bacteriaShade);
-bacteriaBlob(bacteria,[.16,3.30,-.10],[.38,.17,.42],bacteriaGlint);
-bacteriaBlob(bacteria,[.02,2.60,-.01],[.095,.32,.11],bacteriaShell);
-const collar=new T.Mesh(new T.TorusGeometry(.48,.055,10,32),bacteriaShade);collar.rotation.x=Math.PI/2;collar.position.set(0,2.53,0);bacteria.add(collar);
-bacteriaBlob(bacteria,[0,2.03,0],[.39,.32,.32],bacteriaShell);
-bacteriaBlob(bacteria,[-.08,1.91,.16],[.26,.24,.25],bacteriaShade);
-bacteriaBlob(bacteria,[.20,2.13,-.08],[.25,.2,.24],bacteriaGlint);
-// Two long, sideways arms bend down into blunt hooked hands.
-bacteriaLimb([[-.28,2.04,.02],[-.72,2.18,.10],[-1.18,2.20,.18],[-1.43,1.96,.21],[-1.50,1.62,.24]],.085,bacteriaShell);
-bacteriaLimb([[.28,2.04,.02],[.72,2.16,-.10],[1.16,2.10,-.18],[1.39,1.82,-.22],[1.48,1.48,-.26]],.082,bacteriaShell);
-bacteriaBlob(bacteria,[-1.49,1.62,.24],[.12,.19,.12],bacteriaGlint);bacteriaBlob(bacteria,[1.48,1.48,-.26],[.12,.19,.12],bacteriaGlint);
-// Exactly two long, spindly legs descend from the pelvis, each with one crooked knee.
-bacteriaLimb([[-.15,1.78,.06],[-.26,1.28,.10],[-.52,.78,.28],[-.47,.40,.42],[-.58,.06,.47]],.075,bacteriaShade);
-bacteriaLimb([[.15,1.78,-.04],[.24,1.25,-.12],[.52,.78,-.28],[.48,.38,-.42],[.62,.06,-.48]],.073,bacteriaShell);
-bacteriaBlob(bacteria,[-.58,.08,.47],[.13,.09,.16],bacteriaGlint);bacteriaBlob(bacteria,[.62,.08,-.48],[.13,.09,.16],bacteriaGlint);
-bacteria.visible=false;scene.add(bacteria,loot);
+let grinTimer=0,bacteriaLife=0,bacteriaCooldown=28+Math.random()*18,bacteriaFacing=0,bacteriaLoaded=false,bacteriaPending=false;
+const bacteria=new T.Group();bacteria.visible=false;scene.add(bacteria,loot);
+new T.GLTFLoader().load('assets/backrooms-bacteria.glb',g=>{
+ const model=g.scene,box3=new T.Box3().setFromObject(model),size=box3.getSize(new T.Vector3()),scale=1.45/Math.max(.001,size.y);
+ model.scale.setScalar(scale);model.position.set(-(box3.min.x+box3.max.x)*.5*scale,-box3.min.y*scale,-(box3.min.z+box3.max.z)*.5*scale);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});bacteria.add(model);bacteriaLoaded=true;
+},undefined,error=>console.warn('Could not load the Bacteria model.',error));
 let walk=0,prev=0,foot=0,scare=0;
 function clearRay(x,y,d,a){for(let r=.25;r<d;r+=.18)if(wall(Math.floor(x+Math.cos(a)*r),Math.floor(y+Math.sin(a)*r)))return false;return true}
 function spawnGrin(force=false){
@@ -439,15 +424,17 @@ function spawnGrin(force=false){
 const trailMat=new T.MeshBasicMaterial({color:0x171611});
 function spawnBacteria(force=false){
  if(!P||(!force&&(calm||S.loop)))return false;
+ if(!bacteriaLoaded){if(force)bacteriaPending=true;return !!force}
  for(let i=0;i<12;i++){const a=P.a+(Math.random()-.5)*.62,d=5.2+Math.random()*1.8;if(!clearRay(P.x,P.y,d,a))continue;
-  bacteria.scale.setScalar(.30);bacteria.position.set(P.x+Math.cos(a)*d,0,P.y+Math.sin(a)*d);bacteriaFacing=Math.atan2(P.x-bacteria.position.x,P.y-bacteria.position.z);bacteriaLife=7+Math.random()*6;bacteria.visible=true;for(let i=0;i<3;i++)mark(trailMat,bacteria.position.x+(Math.random()-.5)*.3,bacteria.position.z+(Math.random()-.5)*.3,.06+Math.random()*.035,.07+Math.random()*.035,Math.random()*Math.PI,Date.now()+120000);return true}
+  bacteria.position.set(P.x+Math.cos(a)*d,0,P.y+Math.sin(a)*d);bacteriaFacing=Math.atan2(P.x-bacteria.position.x,P.y-bacteria.position.z);bacteriaLife=7+Math.random()*6;bacteria.visible=true;for(let i=0;i<3;i++)mark(trailMat,bacteria.position.x+(Math.random()-.5)*.3,bacteria.position.z+(Math.random()-.5)*.3,.06+Math.random()*.035,.07+Math.random()*.035,Math.random()*Math.PI,Date.now()+120000);return true}
  return false;
 }
 function animate(){
  const now=performance.now()/1000;
+ if(bacteriaPending&&bacteriaLoaded){bacteriaPending=false;spawnBacteria(true)}
  grinSprite.visible=grinTimer>0&&blackout>0;
  if(grinSprite.visible)grinMaterial.opacity=Math.min(1,grinTimer*1.7);
- bacteria.visible=bacteriaLife>0;
+ bacteria.visible=bacteriaLoaded&&bacteriaLife>0;
  if(bacteria.visible){bacteria.rotation.y=bacteriaFacing+Math.sin(now*1.8)*.025;bacteria.position.y=Math.sin(now*2.7)*.025;bacteria.rotation.z=Math.sin(now*.9)*.012}
 }
 const M=new T.Matrix4();let built='';
