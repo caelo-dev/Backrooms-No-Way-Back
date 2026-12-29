@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Backrooms: Level 0</title>
-<meta name="claude:search" content="A first-person Backrooms browser game set in an endless Level 0. Players gather items, finish tasks, upgrade a safe base and avoid a creature. Retro yellow wallpaper raycasting with a main menu.">
+<meta name="claude:search" content="A first-person Backrooms browser game set in an endless Level 0. Players gather items, finish tasks, upgrade a safe base and encounter unsettling entities. Retro yellow wallpaper raycasting with a main menu.">
 <style>
 :root{box-sizing:border-box;--y:#d8c56a;--d:#2a250f;--p:#f0e6b0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{margin:0;height:100%;overflow:hidden;background:#2a250f;color:#f0e6b0;font:16px "Courier New",monospace}
@@ -55,9 +55,9 @@ const UP=[
  ['shoes','Running shoes: move faster',{scrap:3,wire:2}],
  ['bag','Backpack: items found count double',{scrap:8,wire:4}],
  ['radar','Noclip Detector: points to the glitch',{battery:3,wire:3}],
- ['ward','Charm: creature is slower',{battery:5,scrap:10}]];
+ ['ward','Charm: steadier nerves',{battery:5,scrap:10}]];
 const fresh=()=>({v:3,bag:{},up:{},taken:{},shelters:[],seed:Math.random()*1e6|0});
-let pitch=0,hz=125,S=fresh(),P,bag,sanity,mob,run=false,keys={},last=0,note='',noteT=0;
+let pitch=0,hz=125,S=fresh(),P,bag,sanity,run=false,keys={},last=0,note='',noteT=0;
 try{S=Object.assign(fresh(),JSON.parse(localStorage.br0||'{}'))}catch(e){}
 const save=()=>{try{localStorage.br0=JSON.stringify(S)}catch(e){}};
 if(S.v!=3){const previous=S;S=Object.assign(fresh(),{intro:previous.intro});save()}
@@ -188,7 +188,7 @@ function networkTick(now){if(online&&P&&now-lastNetSend>100){lastNetSend=now;sen
 function openCell(){for(;;){const x=Math.floor(Math.random()*60-30),y=Math.floor(Math.random()*60-30);if(mod(x,5)&&mod(y,5)&&!wall(x,y)&&!prop(x,y)&&(!S.loop||Math.hypot(x+.5-gap().x,y+.5-gap().y)>=50))return{x:x+.5,y:y+.5}}}
 function start(){
  bag=S.bag;
- if(!P){vit=full();quiet=45;const at={x:1.5,y:1.5};P={x:at.x,y:at.y,a:0};sanity=100;mob=null}
+ if(!P){vit=full();quiet=45;const at={x:1.5,y:1.5};P={x:at.x,y:at.y,a:0};sanity=100}
  lastLoop=S.loop||0;lastBag=count();built=from='';drawCamps();syncLoop('hum',!S.loop,.16);
  resume();
  if(!S.intro){intro={t:0,eye:.08,pitch:1.2,roll:.4};P.a=0}
@@ -225,29 +225,10 @@ const look=v=>pitch=Math.max(-1.57,Math.min(1.57,pitch+v*.005));
 let duck=false,eye=.5,blackout=0,nextDark=30,amb=6,beat=0,flickerSoundCooldown=0;
 const crouch=()=>{duck=!duck;say(duck?'You lower yourself onto the damp carpet.':'You stand again.')};
 let calm=false,hit=0,flickT=0,flickNext=3,level=1,tick=0;
-function hide(){
- for(let i=0;i<80;i++){
-  const x=Math.floor(P.x+Math.random()*16-8),y=Math.floor(P.y+Math.random()*16-8),[nx,ny]=[[1,0],[-1,0],[0,1],[0,-1]][i%4],
-  mx=x+.5+nx*.53,my=y+.5+ny*.53,d=Math.hypot(mx-P.x,my-P.y);
-  if(d>3&&d<8&&wall(x,y)&&!wall(x+nx,y+ny)&&(P.x-mx)*nx+(P.y-my)*ny>0)return{x:mx,y:my,nx,ny,peel:0,seen:false,lost:0};
- }
- return null;
-}
-function watched(lit){
- const dx=mob.x-P.x,dy=mob.y-P.y,d=Math.hypot(dx,dy);
- if((!lit&&(blackout>0||level<.5))||Math.cos(Math.atan2(dy,dx)-P.a)<.8||d>(S.up.lamp?12:7))return false;
- for(let t=.2;t<d-.2;t+=.2)if(wall(Math.floor(P.x+dx*t/d),Math.floor(P.y+dy*t/d)))return false;
- return true;
-}
-function grab(){
- const to=Math.atan2(mob.y-P.y,mob.x-P.x);
- for(const k of[0,.8,-.8,1.6,-1.6,2.4,-2.4,3.14]){const a=to+k;if(![.3,.5,.7,.9].some(r=>wall(Math.floor(P.x+Math.cos(a)*r),Math.floor(P.y+Math.sin(a)*r)))){P.a=a;break}}
- scare=2.4;hit=0;pitch=0;duck=false;blackout=0;keys={};say('');playSfx('transition',.38);
-}
 function wake(){
  S.caught=(S.caught||0)+1;vit=full();quiet=40;
  for(const k in bag)delete bag[k];
- const h=S.shelters.at(-1),at=h||openCell();mob=null;keys={};pitch=0;P.x=at.x;P.y=at.y;sanity=h?60:35;built=from='';save();lastBag=0;
+ const h=S.shelters.at(-1),at=h||openCell();keys={};pitch=0;P.x=at.x;P.y=at.y;sanity=h?60:35;built=from='';save();lastBag=0;
  banner('YOU WOKE UP',h?'In your shelter. Your bag is gone.':'Lost in the halls. Your bag is gone.');
 }
 const blocked=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),q=prop(i,j);return !!q&&q.mode=='normal'&&q.kind!='writing'&&q.kind!='breaker'&&Math.hypot(x-i-.5,y-j-.5)<.3};
@@ -279,7 +260,6 @@ function update(dt){
  const len=Math.max(1,Math.hypot(f,s)),sp=(keys.ShiftLeft||keys.ShiftRight?3.2:2.1)*(duck?.65:1)*dt/len;
  const c=Math.cos(P.a),n=Math.sin(P.a),dx=(c*f-n*s)*sp,dy=(n*f+c*s)*sp,free=(x,y)=>![[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]].some(([i,j])=>wall(Math.floor(x+i),Math.floor(y+j)))&&!blocked(x,y);
  if(free(P.x+dx,P.y))P.x+=dx;if(free(P.x,P.y+dy))P.y+=dy;
- if(mob?.ghost){mob.ghost-=dt;if(mob.ghost<=0)mob=null}
  sanity=Math.max(0,sanity-(blackout>0?.16:.035)*dt);
  if(sanity<=0){sanity=100;pitch=0;keys={};blackout=2;P.a+=Math.PI;S.lost=(S.lost||0)+1;say('You stop. When you look up, the hall is different.');playSfx('flicker',.18)}
 }
@@ -411,46 +391,50 @@ function furnish(px,py){
    const bottle=model('water');bottle.scale.setScalar(1.35);bottle.position.set(4,.04,3.5);bottle.userData={cell,kind:'supply'};props.add(bottle)}
  }
 }
-const paper=mat({map:map(WALL),side:T.DoubleSide}),hole=mat({color:0x050301,side:T.DoubleSide}),edge=new T.LineBasicMaterial({color:0x3a2a0c}),pale=mat({color:0xfff6d0,fog:false});
-const joint=(to,x,y,z=0)=>{const o=new T.Group();o.position.set(x,y,z);to.add(o);return o};
-function torn(to,pts,m,z=0){
- const all=[];pts.forEach(([x,y],i)=>{const[a,b]=pts[(i+1)%pts.length];all.push(new T.Vector2(x,y),new T.Vector2((x+a)/2+(i%2?.012:-.012),(y+b)/2+(i%3-1)*.012))});
- const o=new T.Mesh(new T.ShapeGeometry(new T.Shape(all)),m);o.position.z=z;to.add(o);
- if(m==paper)o.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(all),edge));return o}
-const strip=(to,a,b,len)=>torn(to,[[-a,0],[a,0],[b,-len*.6],[b*.3,-len],[-b,-len*.7]],paper);
-const creature=new T.Group(),torso=joint(creature,0,.42);
-torn(torso,[[-.06,-.03],[.07,-.02],[.04,.14],[.13,.3],[.02,.27],[-.14,.31],[-.05,.13]],paper);
-const head=joint(torso,0,.3,.01);
-torn(head,[[-.05,-.03],[.04,-.04],[.085,.1],[.07,.24],[.01,.2],[-.06,.26],[-.08,.09]],paper,.004);
-for(const[x,y,r]of[[-.033,.14,.022],[.034,.12,.015]]){torn(head,[[x-r,y],[x,y+r*1.7],[x+r,y],[x,y-r]],hole,.009);const e=new T.Mesh(new T.CircleGeometry(.004,6),pale);e.position.set(x,y,.012);head.add(e)}
-const mouth=joint(head,.004,.085,.011);torn(mouth,[[-.02,0],[0,.008],[.022,-.004],[.012,-.06],[.002,-.1],[-.012,-.055]],hole);
-const limbs=[-1,1].map(side=>{
- const sh=joint(torso,side*.11,.27,-.004),el=joint(sh,0,-.24),hip=joint(creature,side*.04,.43,-.008),knee=joint(hip,0,-.22);
- strip(sh,.028,.018,.26);strip(el,.022,.012,.27);for(let f=-1;f<=1;f++){const c=joint(el,f*.008,-.24);c.rotation.z=f*.3;strip(c,.007,.002,.14)}
- strip(hip,.033,.022,.24);strip(knee,.026,.035,.23);return{side,sh,el,hip,knee}});
-const tails=[-.08,0,.07].map((x,i)=>{const t=joint(creature,x,.4-i*.03,-.015);strip(t,.025,.012,.5);return t});
-scene.add(creature);scene.add(loot);
-let walk=0,prev=0,foot=0,scare=0,creatureFootstepAt=0;
+const paper=mat({map:map(WALL),side:T.DoubleSide});
+const grinTexture=new T.TextureLoader().load('assets/grinning-entity.png');
+const grinMaterial=new T.SpriteMaterial({map:grinTexture,fog:false,depthWrite:false});
+const grinSprite=new T.Sprite(grinMaterial);grinSprite.scale.set(1.72,1.46,1);grinSprite.visible=false;scene.add(grinSprite);
+let grinTimer=0,spiderLife=0,spiderCooldown=28+Math.random()*18,spiderFacing=0;
+const spider=new T.Group(),spiderShell=new T.MeshBasicMaterial({color:0x090909}),spiderShade=new T.MeshBasicMaterial({color:0x211f1c}),spiderGlint=new T.MeshBasicMaterial({color:0x666159});
+function spiderBlob(parent,pos,scale,material){const m=new T.Mesh(new T.SphereGeometry(1,36,28),material);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
+function spiderLimb(points,radius,material){const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));const m=new T.Mesh(new T.TubeGeometry(curve,48,radius,12,false),material);spider.add(m);for(let i=1;i<points.length-1;i++)spiderBlob(spider,points[i],[radius*1.45,radius*1.5,radius*1.45],material);return m}
+// Sculpted central mass, raised stalks and eight irregular articulated legs.
+spiderBlob(spider,[0,2.12,0],[.58,.38,.48],spiderShell);
+spiderBlob(spider,[0,2.29,-.16],[.52,.3,.5],spiderShade);
+spiderBlob(spider,[-.34,2.46,.06],[.25,.48,.23],spiderShade);
+spiderBlob(spider,[.32,2.51,-.08],[.3,.57,.29],spiderShell);
+spiderBlob(spider,[.32,2.97,-.08],[.34,.16,.32],spiderGlint);
+spiderBlob(spider,[-.02,2.55,.22],[.2,.35,.2],spiderShell);
+spiderBlob(spider,[-.02,2.86,.22],[.16,.13,.16],spiderGlint);
+for(const side of[-1,1])for(const zSide of[-1,1]){
+ const s=side,z=zSide*.28;
+ spiderLimb([[s*.36,2.12,z],[s*.86,2.38,z*1.8],[s*1.28,1.94,z*2.8],[s*1.38,.95,z*3.1],[s*1.62,.08,z*3.25]],.055,spiderShell);
+}
+spiderLimb([[-.28,2.02,.16],[-.52,1.5,.28],[-.19,.88,.4],[-.24,.05,.42]],.045,spiderShade);
+spiderLimb([[.22,2.03,-.12],[.48,1.56,-.3],[.18,.92,-.42],[.25,.04,-.47]],.048,spiderShell);
+spiderBlob(spider,[-.7,2.25,.13],[.13,.1,.11],spiderGlint);spiderBlob(spider,[.05,2.19,-.34],[.11,.1,.1],spiderGlint);
+spider.visible=false;scene.add(spider,loot);
+let walk=0,prev=0,foot=0,scare=0;
+function clearRay(x,y,d,a){for(let r=.25;r<d;r+=.18)if(wall(Math.floor(x+Math.cos(a)*r),Math.floor(y+Math.sin(a)*r)))return false;return true}
+function spawnGrin(){
+ if(!P||calm)return false;
+ for(const side of[Math.random()<.5?-1:1,0]){const a=P.a+side*(.82+Math.random()*.38),d=2.1+Math.random()*.35;if(!clearRay(P.x,P.y,d,a))continue;
+  grinSprite.position.set(P.x+Math.cos(a)*d,1.48,P.y+Math.sin(a)*d);grinTimer=2.1+Math.random()*1.7;grinMaterial.opacity=1;return true}
+ return false;
+}
+function spawnSpider(){
+ if(!P||calm||S.loop)return false;
+ for(let i=0;i<12;i++){const a=P.a+(Math.random()-.5)*.62,d=4+Math.random()*2.2;if(!clearRay(P.x,P.y,d,a))continue;
+  spider.position.set(P.x+Math.cos(a)*d,0,P.y+Math.sin(a)*d);spiderFacing=Math.atan2(P.x-spider.position.x,P.y-spider.position.z);spiderLife=7+Math.random()*6;spider.visible=true;return true}
+ return false;
+}
 function animate(){
- const now=performance.now()/1000,dt=Math.min(.05,now-prev);prev=now;
- creature.visible=!!mob||scare>0;if(!creature.visible)return;
- let x,z,y=0,near=1,turn,open=1,move=true,narrow=1;
- if(scare>0){const e=3.2-scare,lunge=Math.max(0,Math.min(1,(e-.8)/.25)),a=P.a,D=.73-.33*lunge,j=lunge*.025;
-  x=P.x+Math.cos(a)*D+(Math.random()-.5)*j;z=P.y+Math.sin(a)*D+(Math.random()-.5)*j;y=-.22+(Math.random()-.5)*j;walk+=dt*14}
- else{x=mob.x;z=mob.y;const d=Math.hypot(P.x-x,P.y-z);near=Math.max(0,1-d/4);open=mob.peel;move=!mob.seen&&open>=1;
-  if(move){walk+=dt*(5+near*5);const step=Math.floor(walk/Math.PI);if(step!=foot){foot=step;if(performance.now()>creatureFootstepAt){creatureFootstepAt=performance.now()+360;playSfx('walk',Math.max(.025,.11*(1-d/11)))}}}
-  if(open<1)turn=Math.atan2(mob.nx,mob.ny);
-  if(wall(Math.floor(x),Math.floor(z)))narrow=.15}
- creature.position.set(x,y,z);creature.rotation.y=turn!=null?turn:Math.atan2(P.x-x,P.y-z);creature.scale.set(narrow,1,1);
- paper.color.setScalar(mob&&mob.ghost?0.035:scare>0?1.2:.6+.4*open);pale.color.setScalar(mob&&mob.ghost?0.04:1);
- const loose=Math.max(0,Math.min(1,open)),sw=move?Math.sin(walk):0;
- torso.rotation.set(loose*(.15+near*.2),0,loose*(.08+sw*.1));
- head.rotation.z=loose*(.3+(Math.random()<.02&&move?.8:0));
- mouth.scale.set(scare>0?1.8:1,scare>0?2.2+Math.sin(now*30)*.4:.3+near*loose,1);
- for(const l of limbs){const k=sw*l.side;
-  l.hip.rotation.set(-k*.5*loose,0,l.side*.07);l.knee.rotation.x=Math.max(0,k)*.8;
-  l.sh.rotation.set((k*.4-near*1.1-(scare>0?.8:0))*loose,0,l.side*(.15+(1-loose)*.9+near*.2));l.el.rotation.set(-near*.5*loose,0,-l.side*.15)}
- tails.forEach((t,i)=>t.rotation.set(loose*(.5+Math.sin(walk+i*2)*.2),0,(i-1)*.25));
+ const now=performance.now()/1000;
+ grinSprite.visible=grinTimer>0&&blackout>0;
+ if(grinSprite.visible)grinMaterial.opacity=Math.min(1,grinTimer*1.7);
+ spider.visible=spiderLife>0;
+ if(spider.visible){spider.rotation.y=spiderFacing+Math.sin(now*1.8)*.025;spider.position.y=Math.sin(now*2.7)*.025;spider.rotation.z=Math.sin(now*.9)*.012}
 }
 const M=new T.Matrix4();let built='';
 let then=0;
@@ -459,14 +443,14 @@ function fear(px,py){
  eye+=((duck?.24:.5)-eye)*Math.min(1,dt*10);
  if(home){blackout=0;nextDark=Math.max(nextDark,15)}else{
   const wasBlackout=blackout>0;blackout=Math.max(0,blackout-dt);if(wasBlackout&&blackout===0)playSfx('flicker',.2);
-  if((nextDark-=dt)<0){nextDark=30+Math.random()*40;blackout=3+Math.random()*3;playSfx('flicker',.25);say('The lights went out.')}
+  if((nextDark-=dt)<0){nextDark=30+Math.random()*40;blackout=3+Math.random()*3;playSfx('flicker',.25);say('The lights went out.');if(Math.random()<.32)spawnGrin()}
   if((amb-=dt)<0){amb=5+Math.random()*12;if(Math.random()<.12)playSfx('outpost',.025)}
  }
- const d=mob?Math.hypot(mob.x-P.x,mob.y-P.y):99,danger=Math.max(home?0:(60-sanity)/60,1-d/8,0);
+ const danger=Math.max(home?0:(60-sanity)/60,0);
  if((beat-=dt)<0&&danger>0)beat=hid?1.7:1.1-danger*.7;
  let far=(S.up.lamp?12:7)*(home?1.3:1);
  flickerSoundCooldown-=dt;
- if((flickNext-=dt)<0){flickNext=2+Math.random()*6;flickT=.4+Math.random()*1.2;if(flickerSoundCooldown<=0){playSfx('flicker',.16);flickerSoundCooldown=24+Math.random()*35}if(!home&&!mob&&!calm&&Math.random()<.06){const g=hide();if(g){g.ghost=1.4;mob=g}}}
+ if((flickNext-=dt)<0){flickNext=2+Math.random()*6;flickT=.4+Math.random()*1.2;if(flickerSoundCooldown<=0){playSfx('flicker',.16);flickerSoundCooldown=24+Math.random()*35}}
  if((tick-=dt)<0){tick=.07+Math.random()*.1;level=flickT>0&&!calm?[.25,.55,1][Math.random()*3|0]:1}
  flickT=Math.max(0,flickT-dt);
  const lit=scare>0?.3:home?.6+level*.4:level;far*=.55+lit*.45;
@@ -533,7 +517,7 @@ function flashlight(){
  else return say('The flash needs a battery.');
  cool=Date.now()+4000;playSfx('flicker',.16);save();
  if(!calm){const z=$('zap').style;z.transition='none';z.opacity=.7;requestAnimationFrame(()=>requestAnimationFrame(()=>{z.transition='opacity .6s';z.opacity=0}))}
- if(mob&&watched(true)){mob.stun=3;say('It recoils. Run!')}else say('Flash.');
+ say('Flash.');
 }
 function tape(){if(run&&!(scare>0)){const tx=P.x+Math.cos(P.a)*.45,ty=P.y+Math.sin(P.a)*.45,old=marks.children.find(o=>o.material==tapeMat&&Math.hypot(o.position.x-tx,o.position.z-ty)<.3);
   if(old){marks.remove(old);return}mark(tapeMat,P.x+Math.cos(P.a)*.45,P.y+Math.sin(P.a)*.45,.07,.34,-P.a-Math.PI/2)}}
@@ -573,7 +557,7 @@ function riftCheck(dt){
  if((keep-=dt)<0){keep=10;save()}
 }
 let stay=false;
-function noclip(){S.loop=1;S.best=1;mob=null;newWorld();P.x=1.5;P.y=1.5;quiet=40;playSfx('transition',.35)}
+function noclip(){S.loop=1;S.best=1;newWorld();P.x=1.5;P.y=1.5;quiet=40;playSfx('transition',.35)}
 // props you can use
 const used={};
 function nearest(kinds,r,facing){
@@ -625,17 +609,11 @@ function hud(){
 // banners, chimes, tutorial, intro, title
 let queue=[],bannerT=0,lastLoop=0,lastBag=0,step3=12,intro=null,title=false;
 const banner=(a,b,t=3)=>queue.push([a,b,t]);
-function sighting(){
- for(const d of[6,5,4])for(const k of[0,.2,-.2,.4,-.4]){
-  const a=P.a+k,c=Math.cos(a),n=Math.sin(a);let clear=true;
-  for(let r=.3;r<=d;r+=.2)if(wall(Math.floor(P.x+c*r),Math.floor(P.y+n*r))){clear=false;break}
-  if(!clear)continue;
-  mob={x:P.x+c*d,y:P.y+n*d,nx:-c,ny:-n,peel:1,seen:true,ghost:1.15,lost:0};flickT=.5;playSfx('transition',.08);return;
- }
-}
 const count=()=>Object.values(bag).reduce((a,b)=>a+b,0);
 function watchProgress(dt){
- if(!S.loop&&(quiet-=dt)<0){quiet=55+Math.random()*65;if(Math.random()<.38){say(['A voice turns into static.','Something scratches inside the wall.','The fluorescent hum drops out for a moment.'][Math.random()*3|0]);playSfx('outpost',.025);if(!mob&&Math.random()<.22)sighting()}}
+ grinTimer=Math.max(0,grinTimer-dt);spiderLife=Math.max(0,spiderLife-dt);spiderCooldown-=dt;
+ if(spiderCooldown<=0){spiderCooldown=35+Math.random()*45;if(!sheltered()&&!blackout&&!spiderLife&&Math.random()<.32)spawnSpider()}
+ if(!S.loop&&(quiet-=dt)<0){quiet=55+Math.random()*65;if(Math.random()<.38){say(['A voice turns into static.','Something scratches inside the wall.','The fluorescent hum drops out for a moment.'][Math.random()*3|0]);playSfx('outpost',.025)}}
  if(S.loop&&(quiet-=dt)<0){quiet=30+Math.random()*50;if(Math.random()<.3){say('A pipe knocks overhead.');playSfx('crate',.08)}}
  $('tip').textContent='';
 }
@@ -658,9 +636,9 @@ function playIntro(dt){
 }
 addEventListener('pointerdown',()=>{if(intro&&intro.t>.3)endIntro()});
 function titleShot(){
- const old=[P,mob,sanity],t=performance.now()/1000;
- P={x:2.5+Math.sin(t*.13)*.6,y:3.5+Math.cos(t*.11)*.5,a:.25+Math.sin(t*.09)*.55};mob=null;sanity=100;pitch=0;
- bag=bag||S.bag;draw();[P,mob,sanity]=old;
+ const old=[P,sanity],t=performance.now()/1000;
+ P={x:2.5+Math.sin(t*.13)*.6,y:3.5+Math.cos(t*.11)*.5,a:.25+Math.sin(t*.09)*.55};sanity=100;pitch=0;
+ bag=bag||S.bag;draw();[P,sanity]=old;
 }
 function loop(now){
  if(maxFps){if(now<due-1)return requestAnimationFrame(loop);due=Math.max(due+1000/maxFps,now)}
