@@ -268,7 +268,7 @@ function update(dt){
  P.a+=((k.ArrowRight?1:0)-(k.ArrowLeft?1:0))*2.2*dt;
  let f=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)+(k.tf||0),s=(k.KeyD?1:0)-(k.KeyA?1:0)+(k.ts||0);
  const len=Math.max(1,Math.hypot(f,s)),sp=(keys.ShiftLeft||keys.ShiftRight?3.2:2.1)*(duck?.65:1)*dt/len;
- const c=Math.cos(P.a),n=Math.sin(P.a),dx=(c*f-n*s)*sp,dy=(n*f+c*s)*sp,free=(x,y)=>![[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]].some(([i,j])=>wall(Math.floor(x+i),Math.floor(y+j)))&&!blocked(x,y);
+ const c=Math.cos(P.a),n=Math.sin(P.a),dx=(c*f-n*s)*sp,dy=(n*f+c*s)*sp,free=(x,y)=>![[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]].some(([i,j])=>wall(Math.floor(x+i),Math.floor(y+j)))&&!blocked(x,y)&&(!bacteriaLife||Math.hypot(x-bacteria.position.x,y-bacteria.position.z)>.58);
  if(free(P.x+dx,P.y))P.x+=dx;if(free(P.x,P.y+dy))P.y+=dy;
  sanity=Math.max(0,sanity-(blackout>0?.16:.035)*dt);
  if(sanity<=0){sanity=100;pitch=0;keys={};blackout=2;P.a+=Math.PI;S.lost=(S.lost||0)+1;say('You stop. When you look up, the hall is different.');playSfx('flicker',.18)}
@@ -336,7 +336,7 @@ scene.background=new T.Color(0);scene.fog=new T.Fog(0,1,9);cam.rotation.order='Y
 const map=(c,rx=1,ry=rx)=>{const t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t};
 const mat=o=>new T.MeshBasicMaterial(o);
 const box=new T.BoxGeometry(1,1,1),sides=o=>[.75,.75,1,1,.9,.9].map(k=>{const m=mat(o);m.color.multiplyScalar(k);return m});
-const halls=new T.InstancedMesh(box,sides({map:map(WALL)}),1600);
+const halls=new T.InstancedMesh(box,sides({map:map(WALL,1,2.4)}),1600);
 halls.frustumCulled=false;scene.add(halls);
 const plane=(size,y,dir,m)=>{const o=new T.Mesh(new T.PlaneGeometry(size,size),m);o.rotation.x=dir*Math.PI/2;o.position.set(5.5,y,5.5);scene.add(o);return o};
 const stains=(q,n,size)=>{for(let i=0;i<n;i++){const x=i*137%size,y=i*i*71%size,G=q.createRadialGradient(x,y,1,x,y,12+i*7%34);G.addColorStop(0,i%4?'#2013056e':'#3d0f0866');G.addColorStop(1,'#0000');q.fillStyle=G;q.fillRect(0,0,size,size)}};
@@ -347,7 +347,7 @@ const concreteFloor=tex(256,(q,r)=>{r('#666b69',0,0,256,256);for(let i=0;i<900;i
 const concreteCeil=tex(192,(q,r)=>{r('#414747',0,0,192,192);for(let i=0;i<6;i++){r('#858b87',i*32,0,3,192);r('#858b87',0,i*32,192,3)}for(const[x,y]of[[25,25],[121,25],[25,121],[121,121]]){r('#c6c6b0',x,y,36,14);r('#d9d4b0',x+3,y+3,30,8)}});
 let appearance=-1;
 function setLevelLook(){if(appearance==S.loop)return;appearance=S.loop;const industrial=!!S.loop;
- halls.material=sides({map:map(industrial?concreteWall:WALL)});
+ halls.material=sides({map:map(industrial?concreteWall:WALL,1,2.4)});
  carpet.material=mat({map:map(industrial?concreteFloor:tex(384,(q,r)=>{r('#76652f',0,0,384,384);for(let i=0;i<9000;i++)r(['#5f5024','#8a7839','#4c3f1b'][i%3],i*137%384,i*i*31%384,2,2);stains(q,16,384)}),10)});
  ceil.material=mat({map:map(industrial?concreteCeil:tex(192,(q,r)=>{r('#948850',0,0,192,192);stains(q,9,192);for(let i=0;i<192;i+=32){r('#3d3617',i,0,1,192);r('#3d3617',0,i,192,1)}for(const[x,y]of[[34,34],[130,34],[34,130]])r('#fff6c4',x,y,28,28);r('#2c2812',130,130,28,28);r('#080602',97,65,30,30)}),10)});
  scene.fog.color.setHex(industrial?0x252a2a:0x000000);scene.background=scene.fog.color.clone();
@@ -414,6 +414,7 @@ new T.GLTFLoader().load('assets/backrooms-bacteria.glb',g=>{
 },undefined,error=>console.warn('Could not load the Bacteria model.',error));
 let walk=0,prev=0,foot=0,scare=0;
 function clearRay(x,y,d,a){for(let r=.25;r<d;r+=.18)if(wall(Math.floor(x+Math.cos(a)*r),Math.floor(y+Math.sin(a)*r)))return false;return true}
+function bacteriaSpotClear(x,z){const r=.48;for(let cx=Math.floor(x-r);cx<=Math.floor(x+r);cx++)for(let cz=Math.floor(z-r);cz<=Math.floor(z+r);cz++){if(!wall(cx,cz))continue;const qx=Math.max(cx,Math.min(x,cx+1)),qz=Math.max(cz,Math.min(z,cz+1));if(Math.hypot(x-qx,z-qz)<r)return false}return true}
 function spawnGrin(force=false){
  if(!P||(!force&&calm))return false;
  if(force&&blackout<=0)blackout=2.2;
@@ -425,8 +426,8 @@ const trailMat=new T.MeshBasicMaterial({color:0x171611});
 function spawnBacteria(force=false){
  if(!P||(!force&&(calm||S.loop)))return false;
  if(!bacteriaLoaded){if(force)bacteriaPending=true;return !!force}
- for(let i=0;i<12;i++){const a=P.a+(Math.random()-.5)*.62,d=5.2+Math.random()*1.8;if(!clearRay(P.x,P.y,d,a))continue;
-  bacteria.position.set(P.x+Math.cos(a)*d,.28,P.y+Math.sin(a)*d);bacteriaFacing=Math.atan2(P.x-bacteria.position.x,P.y-bacteria.position.z);bacteriaLife=7+Math.random()*6;bacteria.visible=true;for(let i=0;i<3;i++)mark(trailMat,bacteria.position.x+(Math.random()-.5)*.3,bacteria.position.z+(Math.random()-.5)*.3,.06+Math.random()*.035,.07+Math.random()*.035,Math.random()*Math.PI,Date.now()+120000);return true}
+ for(let i=0;i<12;i++){const a=P.a+(Math.random()-.5)*.62,d=5.2+Math.random()*1.8,x=P.x+Math.cos(a)*d,z=P.y+Math.sin(a)*d;if(!clearRay(P.x,P.y,d,a)||!bacteriaSpotClear(x,z))continue;
+  bacteria.position.set(x,.55,z);bacteriaFacing=Math.atan2(P.x-bacteria.position.x,P.y-bacteria.position.z);bacteriaLife=7+Math.random()*6;bacteria.visible=true;for(let i=0;i<3;i++)mark(trailMat,bacteria.position.x+(Math.random()-.5)*.3,bacteria.position.z+(Math.random()-.5)*.3,.06+Math.random()*.035,.07+Math.random()*.035,Math.random()*Math.PI,Date.now()+120000);return true}
  return false;
 }
 function animate(){
@@ -435,7 +436,7 @@ function animate(){
  grinSprite.visible=grinTimer>0&&blackout>0;
  if(grinSprite.visible)grinMaterial.opacity=Math.min(1,grinTimer*1.7);
  bacteria.visible=bacteriaLoaded&&bacteriaLife>0;
- if(bacteria.visible){bacteria.rotation.y=bacteriaFacing+Math.sin(now*1.8)*.025;bacteria.position.y=.28+Math.sin(now*2.7)*.025;bacteria.rotation.z=Math.sin(now*.9)*.012}
+ if(bacteria.visible){bacteria.rotation.y=bacteriaFacing+Math.sin(now*1.8)*.025;bacteria.position.y=.55+Math.sin(now*2.7)*.025;bacteria.rotation.z=Math.sin(now*.9)*.012}
 }
 const M=new T.Matrix4();let built='';
 let then=0;
