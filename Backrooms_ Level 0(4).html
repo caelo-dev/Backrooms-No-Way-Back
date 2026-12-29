@@ -135,6 +135,7 @@ const SFX={hum:new Audio('assets/fluorescent-hum.mp3'),flicker:new Audio('assets
 const voices=new Set(),loops={};let crateSoundT=0,outpostSoundT=28;
 let net=null,netId='',netCode='',netOwnerId='',online=false,lastNetSend=0;
 let playerName='',inLobby=false;
+let remoteFrameDt=1/60;
 const remotePlayers=new Map();
 function playSfx(name,gain=.2,loop=false){if(mute)return null;const a=SFX[name].cloneNode();a.loop=loop;a._gain=gain;a.volume=Math.max(0,Math.min(1,gain*volume));voices.add(a);a.onended=()=>voices.delete(a);a.play().catch(()=>voices.delete(a));return a}
 function syncLoop(name,on,gain){let a=loops[name];if(!on||mute){if(a){a.pause();a.currentTime=0;voices.delete(a);delete loops[name]}return}if(!a){a=loops[name]=playSfx(name,gain,true)}else if(a.paused)a.play().catch(()=>{})}
@@ -295,7 +296,7 @@ r('#6f6238',66,70,11,17);r('#d8cc8a',66,70,2,17);r('#4a3c14',0,116,128,12);r('#2
 const grime=(r,n,size)=>{for(let i=0;i<n;i++)r(['#0003','#0005','#5b2c1644','#fff1'][i%4],i*53%size,i*i*31%size,2+i%5,2+i%7)};
 const T=THREE,R=new T.WebGLRenderer({canvas:cv}),scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.05,60),remoteActors=new Map();
 function makeRemoteActor(id){let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))>>>0;const g=new T.Group(),color=new T.Color().setHSL((n%360)/360,.35,.72),m=new T.MeshBasicMaterial({color,transparent:true,opacity:.72});
- const body=new T.Mesh(new T.BoxGeometry(.32,.68,.2),m),head=new T.Mesh(new T.SphereGeometry(.14,8,6),m);body.position.y=.48;head.position.y=.94;g.add(body,head);scene.add(g);return g}
+ const body=new T.Mesh(new T.BoxGeometry(.32,.56,.2),m),head=new T.Mesh(new T.SphereGeometry(.14,8,6),m),legs=[-.08,.08].map(x=>{const leg=new T.Mesh(new T.BoxGeometry(.11,.28,.14),m);leg.position.set(x,.14,0);return leg}),feet=[-.08,.08].map(x=>{const foot=new T.Mesh(new T.BoxGeometry(.14,.07,.2),m);foot.position.set(x,.035,.025);return foot});body.position.y=.55;head.position.y=.92;g.add(body,head,...legs,...feet);scene.add(g);return g}
 scene.background=new T.Color(0);scene.fog=new T.Fog(0,1,9);cam.rotation.order='YXZ';
 const map=(c,rx=1,ry=rx)=>{const t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t};
 const mat=o=>new T.MeshBasicMaterial(o);
@@ -417,8 +418,8 @@ function fear(px,py){
  const t=performance.now()/1000,dt=Math.min(.05,t-then),home=!!sheltered();then=t;
  eye+=((duck?.24:.5)-eye)*Math.min(1,dt*10);
  if(home){blackout=0;nextDark=Math.max(nextDark,15)}else{
-  blackout=Math.max(0,blackout-dt);
-  if((nextDark-=dt)<0){nextDark=30+Math.random()*40;blackout=3+Math.random()*3;noise(220,25,1.2,.3);say('The lights went out.')}
+  const wasBlackout=blackout>0;blackout=Math.max(0,blackout-dt);if(wasBlackout&&blackout===0)playSfx('flicker',.2);
+  if((nextDark-=dt)<0){nextDark=30+Math.random()*40;blackout=3+Math.random()*3;playSfx('flicker',.25);say('The lights went out.')}
   if((amb-=dt)<0){amb=5+Math.random()*12;if(Math.random()<.4)[0,450,900].forEach(ms=>setTimeout(()=>rustle(500,.15,.2),ms));const f=40+Math.random()*300;noise(f,f*(Math.random()<.5?.4:1.8),.3+Math.random()*2,.04)}
  }
  const d=mob?Math.hypot(mob.x-P.x,mob.y-P.y):99,danger=Math.max(home?0:(60-sanity)/60,1-d/8,0);
@@ -455,7 +456,7 @@ function frustum(){
  halls.count=h;halls.instanceColor.needsUpdate=halls.instanceMatrix.needsUpdate=true;
  const e=gap();rift.visible=!!S.loop?false:seen.has(Math.floor(e.x)+','+Math.floor(e.y))&&Math.hypot(e.x-P.x,e.y-P.y)<far&&exitFlicker>.15;
  for(const o of[...loot.children,...props.children])o.visible=seen.has(o.userData.cell)&&o.position.distanceTo(cam.position)<far&&view.intersectsSphere(new T.Sphere(point.copy(o.position).setY(.45),.8));
- for(const[id,p]of remotePlayers){let g=remoteActors.get(id);if(!g){g=makeRemoteActor(id);remoteActors.set(id,g)}g.position.set(p.x,0,p.y);g.rotation.y=-p.angle;g.visible=p.level==(S.loop||0)&&seen.has(Math.floor(p.x)+','+Math.floor(p.y))&&Math.hypot(p.x-P.x,p.y-P.y)<far&&view.intersectsSphere(new T.Sphere(point.set(p.x,.6,p.y),.6))}
+ for(const[id,p]of remotePlayers){let g=remoteActors.get(id);if(!g){g=makeRemoteActor(id);g.position.set(p.x,0,p.y);g.rotation.y=-p.angle;remoteActors.set(id,g)}const dx=p.x-g.position.x,dz=p.y-g.position.z,dist=Math.hypot(dx,dz);if(dist>4){g.position.set(p.x,0,p.y);g.rotation.y=-p.angle}else{const alpha=1-Math.exp(-remoteFrameDt*14);g.position.x+=dx*alpha;g.position.z+=dz*alpha;const target=-p.angle,turn=mod(target-g.rotation.y+Math.PI,Math.PI*2)-Math.PI;g.rotation.y+=turn*alpha}g.visible=p.level==(S.loop||0)&&seen.has(Math.floor(p.x)+','+Math.floor(p.y))&&Math.hypot(g.position.x-P.x,g.position.z-P.y)<far&&view.intersectsSphere(new T.Sphere(point.set(g.position.x,.6,g.position.z),.6))}
 }
 function cull(){
  const key=Math.round(P.x*8)+','+Math.round(P.y*8);if(key==from)return;from=key;
@@ -538,7 +539,7 @@ function use(q){
  used[q.x+','+q.y]=1;
  if(q.kind=='boxes'){if(Math.random()<.6){const k=Math.random()<.65?'scrap':'battery';const n=S.up.bag?2:1;bag[k]=(bag[k]||0)+n;say('Found '+(n>1?n+' × ':'')+TYPES[k][0]+' in the boxes.')}else say('Empty.');rustle(1800,.2,.3)}
  if(q.kind=='door'){[0,250,500].forEach(t=>setTimeout(()=>rustle(300,.5,.2),t));sanity=Math.max(1,sanity-8);if(Math.random()<.4){blackout=2;say('Something knocked back.')}else say('It opens onto solid wall.')}
- if(q.kind=='breaker'){built='';noise(90,400,.6,.3);const was=blackout>0;blackout=0;nextDark=60;say(was?'The lights come back.':'Click. The lights hold for a while.')}
+ if(q.kind=='breaker'){built='';playSfx('flicker',.2);blackout=0;nextDark=60;say('The lights come back.')}
  if(q.kind=='tv'){noise(900,40,.5,.15);const h=S.shelters.at(-1),e=gap();say('Static: glitch '+arrow(e.x,e.y)+(h?' · shelter '+arrow(h.x,h.y):''))}
  save();
 }
@@ -629,6 +630,7 @@ function loop(now){
  if(maxFps){if(now<due-1)return requestAnimationFrame(loop);due=Math.max(due+1000/maxFps,now)}
  frames++;if(now-since>=500){$('fps').textContent=Math.round(frames*1000/(now-since))+' FPS';frames=0;since=now}
  const dt=Math.min(.05,(now-last)/1000);last=now;
+ remoteFrameDt=dt;
  if(intro&&run)playIntro(dt);else if(title&&!run)titleShot();
  if(run&&!intro){const ox=P.x,oy=P.y;update(dt);networkTick(now);watchProgress(dt);
   const step=Math.min(.3,Math.hypot(P.x-ox,P.y-oy));bob+=step;ambience(dt);
