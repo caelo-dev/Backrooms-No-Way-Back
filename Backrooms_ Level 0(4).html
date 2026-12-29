@@ -341,7 +341,7 @@ halls.frustumCulled=false;scene.add(halls);
 const plane=(size,y,dir,m)=>{const o=new T.Mesh(new T.PlaneGeometry(size,size),m);o.rotation.x=dir*Math.PI/2;o.position.set(5.5,y,5.5);scene.add(o);return o};
 const stains=(q,n,size)=>{for(let i=0;i<n;i++){const x=i*137%size,y=i*i*71%size,G=q.createRadialGradient(x,y,1,x,y,12+i*7%34);G.addColorStop(0,i%4?'#2013056e':'#3d0f0866');G.addColorStop(1,'#0000');q.fillStyle=G;q.fillRect(0,0,size,size)}};
 const carpet=plane(60,0,-1,mat({map:map(tex(384,(q,r)=>{r('#76652f',0,0,384,384);for(let i=0;i<9000;i++)r(['#5f5024','#8a7839','#4c3f1b'][i%3],i*137%384,i*i*31%384,2,2);stains(q,16,384)}),10)}));
-const ceil=plane(60,1,1,mat({map:map(tex(192,(q,r)=>{r('#948850',0,0,192,192);stains(q,9,192);for(let i=0;i<192;i+=32){r('#3d3617',i,0,1,192);r('#3d3617',0,i,192,1)}for(const[x,y]of[[34,34],[130,34],[34,130]])r('#fff6c4',x,y,28,28);r('#2c2812',130,130,28,28);r('#080602',97,65,30,30)}),10)}));
+const ceil=plane(60,2.4,1,mat({map:map(tex(192,(q,r)=>{r('#948850',0,0,192,192);stains(q,9,192);for(let i=0;i<192;i+=32){r('#3d3617',i,0,1,192);r('#3d3617',0,i,192,1)}for(const[x,y]of[[34,34],[130,34],[34,130]])r('#fff6c4',x,y,28,28);r('#2c2812',130,130,28,28);r('#080602',97,65,30,30)}),10)}));
 const concreteWall=tex(128,(q,r)=>{r('#777b7a',0,0,128,128);for(let y=0;y<128;y+=32){r('#626766',0,y,128,2);for(let x=(y%64?18:82);x<128;x+=64)disc(q,'#4e5352',x,y+16,2)}for(let i=0;i<420;i++)r(i%2?'#ffffff10':'#252a2920',i*47%128,i*i*31%128,2+i%4,2+i%5)});
 const concreteFloor=tex(256,(q,r)=>{r('#666b69',0,0,256,256);for(let i=0;i<900;i++)r(i%2?'#aab0ad12':'#15191818',i*37%256,i*i*17%256,2+i%8,2+i%5);for(let x=0;x<256;x+=64)r('#454a48',x,0,2,256)});
 const concreteCeil=tex(192,(q,r)=>{r('#414747',0,0,192,192);for(let i=0;i<6;i++){r('#858b87',i*32,0,3,192);r('#858b87',0,i*32,192,3)}for(const[x,y]of[[25,25],[121,25],[25,121],[121,121]]){r('#c6c6b0',x,y,36,14);r('#d9d4b0',x+3,y+3,30,8)}});
@@ -408,7 +408,7 @@ const grinSprite=new T.Sprite(grinMaterial);grinSprite.scale.set(.72,.60,1);grin
 let grinTimer=0,bacteriaLife=0,bacteriaCooldown=28+Math.random()*18,bacteriaFacing=0,bacteriaLoaded=false,bacteriaPending=false;
 const bacteria=new T.Group();bacteria.visible=false;scene.add(bacteria,loot);
 new T.GLTFLoader().load('assets/backrooms-bacteria.glb',g=>{
- const model=g.scene,box3=new T.Box3().setFromObject(model),size=box3.getSize(new T.Vector3()),scale=1.45/Math.max(.001,size.y);
+ const model=g.scene,box3=new T.Box3().setFromObject(model),size=box3.getSize(new T.Vector3()),scale=2.25/Math.max(.001,size.y);
  model.scale.setScalar(scale);model.position.set(-(box3.min.x+box3.max.x)*.5*scale,-box3.min.y*scale,-(box3.min.z+box3.max.z)*.5*scale);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});bacteria.add(model);bacteriaLoaded=true;
 },undefined,error=>console.warn('Could not load the Bacteria model.',error));
@@ -426,7 +426,7 @@ function spawnBacteria(force=false){
  if(!P||(!force&&(calm||S.loop)))return false;
  if(!bacteriaLoaded){if(force)bacteriaPending=true;return !!force}
  for(let i=0;i<12;i++){const a=P.a+(Math.random()-.5)*.62,d=5.2+Math.random()*1.8;if(!clearRay(P.x,P.y,d,a))continue;
-  bacteria.position.set(P.x+Math.cos(a)*d,0,P.y+Math.sin(a)*d);bacteriaFacing=Math.atan2(P.x-bacteria.position.x,P.y-bacteria.position.z);bacteriaLife=7+Math.random()*6;bacteria.visible=true;for(let i=0;i<3;i++)mark(trailMat,bacteria.position.x+(Math.random()-.5)*.3,bacteria.position.z+(Math.random()-.5)*.3,.06+Math.random()*.035,.07+Math.random()*.035,Math.random()*Math.PI,Date.now()+120000);return true}
+  bacteria.position.set(P.x+Math.cos(a)*d,.28,P.y+Math.sin(a)*d);bacteriaFacing=Math.atan2(P.x-bacteria.position.x,P.y-bacteria.position.z);bacteriaLife=7+Math.random()*6;bacteria.visible=true;for(let i=0;i<3;i++)mark(trailMat,bacteria.position.x+(Math.random()-.5)*.3,bacteria.position.z+(Math.random()-.5)*.3,.06+Math.random()*.035,.07+Math.random()*.035,Math.random()*Math.PI,Date.now()+120000);return true}
  return false;
 }
 function animate(){
@@ -435,7 +435,7 @@ function animate(){
  grinSprite.visible=grinTimer>0&&blackout>0;
  if(grinSprite.visible)grinMaterial.opacity=Math.min(1,grinTimer*1.7);
  bacteria.visible=bacteriaLoaded&&bacteriaLife>0;
- if(bacteria.visible){bacteria.rotation.y=bacteriaFacing+Math.sin(now*1.8)*.025;bacteria.position.y=Math.sin(now*2.7)*.025;bacteria.rotation.z=Math.sin(now*.9)*.012}
+ if(bacteria.visible){bacteria.rotation.y=bacteriaFacing+Math.sin(now*1.8)*.025;bacteria.position.y=.28+Math.sin(now*2.7)*.025;bacteria.rotation.z=Math.sin(now*.9)*.012}
 }
 const M=new T.Matrix4();let built='';
 let then=0;
@@ -503,7 +503,7 @@ function cull(){
    if(wall(x,y)){walls.set(x+','+y,[x,y]);seen.add(x+','+y);break}}
  }
  // occlusion result: only the walls a ray can reach
- reach=[...walls.values()].map(([x,y])=>{const c=new T.Color(...LEVEL[Math.min(2,S.loop||0)]);if(zone(x,y))c.setRGB(.6*c.r,.85*c.g,.65*c.b);return{x,y,c,m:new T.Matrix4().makeTranslation(x+.5,.5,y+.5),box:new T.Box3(new T.Vector3(x,0,y),new T.Vector3(x+1,1,y+1))}});
+ reach=[...walls.values()].map(([x,y])=>{const c=new T.Color(...LEVEL[Math.min(2,S.loop||0)]);if(zone(x,y))c.setRGB(.6*c.r,.85*c.g,.65*c.b);return{x,y,c,m:new T.Matrix4().compose(new T.Vector3(x+.5,1.2,y+.5),new T.Quaternion(),new T.Vector3(1,2.4,1)),box:new T.Box3(new T.Vector3(x,0,y),new T.Vector3(x+1,2.4,y+1))}});
 }
 const zone=(x,y)=>Math.hypot(x,y)>9&&hash(Math.floor(x/10),Math.floor(y/10),60)<.18;
 const tint=new T.Color();halls.setColorAt(0,tint.setRGB(1,1,1));
