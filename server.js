@@ -4,11 +4,43 @@ const express = require('express');
 const { WebSocketServer, WebSocket } = require('ws');
 
 const app = express();
+app.set('trust proxy', 1);
 const port = Number(process.env.PORT) || 10000;
 const gameFile = 'Backrooms_ Level 0(4).html';
 const rooms = new Map();
+const adminSessions = new Map();
+const adminAttempts = new Map();
+const adminCode = process.env.ADMIN_CODE || '';
+const sessionLifetime = 30 * 60 * 1000;
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
+app.use(express.json({ limit: '2kb' }));
+function validCode(value) {
+  if (!adminCode || typeof value !== 'string') return false;
+  const a = Buffer.from(value), b = Buffer.from(adminCode);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function adminAuth(req, res, next) {
+  const token = String(req.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const expires = adminSessions.get(token);
+  if (!expires || expires < Date.now()) { adminSessions.delete(token); return res.status(401).json({ error: 'Admin session expired.' }); }
+  next();
+}
+app.post('/api/admin/session', (req, res) => {
+  const key = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now(), attempts = (adminAttempts.get(key) || []).filter(t => now - t < 15 * 60 * 1000);
+  if (attempts.length >= 5) return res.status(429).json({ error: 'Too many attempts. Try again later.' });
+  attempts.push(now); adminAttempts.set(key, attempts);
+  if (!validCode(req.body?.code)) return res.status(401).json({ error: 'That code was not accepted.' });
+  const token = crypto.randomBytes(32).toString('hex');
+  adminSessions.set(token, now + sessionLifetime);
+  res.json({ token, expiresIn: sessionLifetime });
+});
+app.post('/api/admin/command', adminAuth, (req, res) => {
+  const command = String(req.body?.command || '');
+  if (!['grin', 'spider', 'invincible'].includes(command)) return res.status(400).json({ error: 'Unknown command.' });
+  res.json({ ok: true, command, enabled: !!req.body?.enabled });
+});
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, gameFile)));
 app.use('/assets', express.static(path.join(__dirname, 'assets'), { index: false, dotfiles: 'ignore' }));
 
@@ -122,6 +154,20 @@ wss.on('connection', (ws) => {
       if (Math.abs(x) > 10000 || Math.abs(y) > 10000 || !epoch) return;
       room.epochs[x + ',' + y] = Math.max(room.epochs[x + ',' + y] || 0, epoch);
       broadcast(room, { type: 'shift', x, y, epoch }, ws);
+      return;
+    }
+    if (message.type === 'mark') {
+      const x = Number(message.x), y = Number(message.y), angle = Number(message.angle);
+      if (![x, y, angle].every(Number.isFinite) || Math.abs(x) > 100000 || Math.abs(y) > 100000) return;
+      broadcast(room, { type: 'mark', id, x, y, angle, expires: Date.now() + 120000 });
+      return;
+    }
+    if (message.type === 'admin') {
+      const expiry = adminSessions.get(String(message.token || ''));
+      const command = String(message.command || '');
+      if (!expiry || expiry < Date.now() || !['grin', 'spider', 'invincible'].includes(command)) return error(ws, 'Admin session expired or command denied.');
+      if (command === 'invincible') send(ws, { type: 'adminEvent', command, enabled: !!message.enabled });
+      else broadcast(room, { type: 'adminEvent', command });
     }
   });
   ws.on('close', () => removePlayer(ws));
