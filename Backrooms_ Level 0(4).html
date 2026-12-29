@@ -19,6 +19,10 @@ button:disabled{opacity:.4}
 #hud{white-space:normal;font-size:14px}.card{font-size:13px;display:inline-block;background:#0009;border-left:3px solid var(--y);padding:8px 12px;line-height:1.6}
 .bar{width:140px;height:6px;background:#fff3}.bar i{display:block;height:100%;background:var(--y)}
 #dot{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#fff8;pointer-events:none}
+.room-name{width:100%;box-sizing:border-box;padding:11px 12px;margin:6px 0 14px;background:#15130d;color:#f0e6b0;border:1px solid #d8c56a;font:inherit}
+.lobby{width:min(850px,100%);display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center;margin:auto}
+.lobby h1{font-size:2rem}.lobby-slots{display:flex;flex-direction:column;gap:9px}.lobby-slot{min-height:44px;box-sizing:border-box;padding:12px 14px;background:#0008;border:1px solid #d8c56a66;color:#f0e6b0}.lobby-slot.empty{color:#8e896c;border-style:dashed}.lobby-info{background:#0007;padding:22px;border-left:3px solid var(--y)}.lobby-code{font-size:1.55rem;letter-spacing:.13em;color:var(--y);overflow-wrap:anywhere}.lobby-actions{margin-top:22px}.lobby-actions button{display:block;width:100%;text-align:left}.lobby-actions button:last-child{background:#746b47;color:#fff4cf}
+@media(max-width:620px){.lobby{display:block;max-width:440px}.lobby-info{margin-top:18px;padding:16px}.lobby h1{font-size:1.8rem}}
 @media(pointer:fine){#low,#use,#zp,#mk,#cr{display:none}}
 #bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(440px,96vw);display:flex;flex-direction:column;gap:6px;font-size:11px;text-align:center}
 #bottom[hidden]{display:none}#bars,#inv{display:flex;gap:6px}#bars>div{flex:1;text-shadow:1px 1px 2px #000}#bars .bar{width:100%;background:#0009}
@@ -101,10 +105,12 @@ function item(x,y){
 function say(t){note=t;noteT=3}
 function menu(html,btns){
  title=false;$('ui').style.background='';
+ $('box').style.maxWidth=html.includes('class="lobby"')?'900px':'440px';
  cv.style.cursor='';
  run=false;document.exitPointerLock&&document.exitPointerLock();
  $('ui').style.display='flex';$('box').innerHTML=html;
- for(const[label,fn,off]of btns){const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.disabled=!!off;$('box').append(b)}
+ const target=$('menuActions')||$('box');
+ for(const[label,fn,off]of btns){const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.disabled=!!off;target.append(b)}
 }
 function slider(){
  const l=document.createElement('label'),r=document.createElement('input');l.textContent='Volume ';r.type='range';r.min=0;r.max=1;r.step=.05;r.value=volume;
@@ -118,7 +124,7 @@ try{maxFps=+localStorage.brfps||0}catch(e){}
 function main(){
  queue=[];bannerT=0;
  menu('<h1>Backrooms<br>Level 0</h1><p>Yellow walls. Humming lights. Is there a way out?</p>',[
-  ['Play solo',()=>{leaveRoom();start()}],['Host a room',()=>connectRoom('create')],['Join a room',()=>{const code=prompt('Enter the six-character room code');if(code)connectRoom('join',code)}],['Sound: '+(mute?'off':'on'),()=>{mute=!mute;try{localStorage.brmute=+mute}catch(e){}if(audio){mute?audio.suspend():audio.resume()}mute?silenceSfx():syncLoop('hum',!!run&&!S.loop,.16);main()}],['Picture: '+(retro?'Retro':'Sharp'),()=>{retro=!retro;try{localStorage.brretro=+retro}catch(e){}main()}],['Flashing effects: '+(calm?'reduced':'on'),()=>{calm=!calm;main()}],['How to play',()=>menu('<h1>How to play</h1><p>There is no map and no reliable way back. Follow the halls, listen, and trust your eyes carefully. The level may change when you look away.</p><p>Find a section of wall that flickers, then walk into it. WASD move · mouse look · Shift run · Esc pause.</p>',[['Back',main]])],
+  ['Play solo',()=>{leaveRoom();start()}],['Host a room',()=>nameScreen('create')],['Join a room',()=>nameScreen('join')],['Sound: '+(mute?'off':'on'),()=>{mute=!mute;try{localStorage.brmute=+mute}catch(e){}if(audio){mute?audio.suspend():audio.resume()}mute?silenceSfx():syncLoop('hum',!!run&&!S.loop,.16);main()}],['Picture: '+(retro?'Retro':'Sharp'),()=>{retro=!retro;try{localStorage.brretro=+retro}catch(e){}main()}],['Flashing effects: '+(calm?'reduced':'on'),()=>{calm=!calm;main()}],['How to play',()=>menu('<h1>How to play</h1><p>There is no map and no reliable way back. Follow the halls, listen, and trust your eyes carefully. The level may change when you look away.</p><p>Find a section of wall that flickers, then walk into it. WASD move · mouse look · Shift run · Esc pause.</p>',[['Back',main]])],
   ['Erase save',()=>{S=fresh();bag=S.bag;P=null;newWorld();say('');main()}]]);
  title=true;built='';drawCamps();slider();$('ui').style.background='linear-gradient(90deg,#000d,#0003)';
  if(S.loop)$('box').querySelector('h1').insertAdjacentHTML('afterend',`<p>Deepest: ${levelName(S.best||S.loop)}</p>`);
@@ -128,27 +134,50 @@ try{volume=+(localStorage.brvol??.8);mute=localStorage.brmute=='1';retro=localSt
 const SFX={hum:new Audio('assets/fluorescent-hum.mp3'),flicker:new Audio('assets/light-flicker.mp3'),walk:new Audio('assets/walking-steps.mp3'),run:new Audio('assets/running-steps.mp3'),drips:new Audio('assets/water-drips.mp3'),glass:new Audio('assets/glass-break.mp3'),crate:new Audio('assets/crate-creak.mp3'),outpost:new Audio('assets/outpost-footsteps.mp3'),transition:new Audio('assets/airy-transition.mp3')};
 const voices=new Set(),loops={};let crateSoundT=0,outpostSoundT=28;
 let net=null,netId='',netCode='',netOwnerId='',online=false,lastNetSend=0;
+let playerName='',inLobby=false;
 const remotePlayers=new Map();
 function playSfx(name,gain=.2,loop=false){if(mute)return null;const a=SFX[name].cloneNode();a.loop=loop;a._gain=gain;a.volume=Math.max(0,Math.min(1,gain*volume));voices.add(a);a.onended=()=>voices.delete(a);a.play().catch(()=>voices.delete(a));return a}
 function syncLoop(name,on,gain){let a=loops[name];if(!on||mute){if(a){a.pause();a.currentTime=0;voices.delete(a);delete loops[name]}return}if(!a){a=loops[name]=playSfx(name,gain,true)}else if(a.paused)a.play().catch(()=>{})}
 function silenceSfx(){for(const a of voices){a.pause();a.currentTime=0}voices.clear();for(const k in loops)delete loops[k]}
 function sendNet(data){if(net&&net.readyState===WebSocket.OPEN)net.send(JSON.stringify(data))}
-function leaveRoom(){if(net){const socket=net;net=null;socket.close()}netId=netCode=netOwnerId='';online=false;remotePlayers.clear();remoteActors.forEach(o=>scene.remove(o));remoteActors.clear()}
-function acceptRoom(message){online=true;netId=message.id;netCode=message.code;netOwnerId=message.ownerId;S.seed=seed=message.seed;S.loop=message.level;P=null;marks.clear();for(const k in regionEpoch)delete regionEpoch[k];for(const k in message.epochs||{})regionEpoch[k]=message.epochs[k];remotePlayers.clear();for(const p of message.players)if(p.id!==netId)remotePlayers.set(p.id,p);start();if(S.loop){const host=message.players.find(p=>p.id===netOwnerId);if(host){P.x=host.x;P.y=host.y;P.a=host.angle}}say('Room '+netCode+' · '+(remotePlayers.size+1)+' players');noteT=8}
-function connectRoom(mode,roomCode=''){
+function leaveRoom(){if(net){const socket=net;net=null;socket.close()}netId=netCode=netOwnerId='';online=false;inLobby=false;remotePlayers.clear();remoteActors.forEach(o=>scene.remove(o));remoteActors.clear()}
+function safeText(value){return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function nameScreen(mode){
+ const join=mode==='join';
+ menu(`<h1>Pick your Name</h1><p>${join?'Enter your name and the room code.':'Choose the name other players will see.'}</p><label for="roomName">Your name</label><input id="roomName" class="room-name" maxlength="18" autocomplete="nickname" placeholder="Name">${join?'<label for="roomCode">Room code</label><input id="roomCode" class="room-name" maxlength="6" autocomplete="off" placeholder="6-character code">':''}<div id="menuActions"></div>`,[['Continue',()=>{const name=$('roomName').value.trim().slice(0,18),code=join?$('roomCode').value.trim():'';if(!name){$('roomName').focus();return}if(join&&code.length!==6){$('roomCode').focus();return}playerName=name;connectRoom(mode,code,name)}],['Back',main]]);
+ $('roomName').focus();
+}
+function showLobby(){
+ const players=[...remotePlayers.values(),{id:netId,name:playerName}].sort((a,b)=>(a.id===netOwnerId?-1:0)-(b.id===netOwnerId?-1:0));
+ const slots=Array.from({length:4},(_,i)=>{const p=players[i];return `<div class="lobby-slot${p?'':' empty'}">${p?safeText(p.name)+(p.id===netOwnerId?' (Host)':''):'Waiting for player'}</div>`}).join('');
+ const host=netId===netOwnerId;
+ menu(`<div class="lobby"><section><h1>Room Lobby</h1><div class="lobby-slots">${slots}</div></section><section class="lobby-info"><p>Room Code:</p><div class="lobby-code">${safeText(netCode)}</div><p>${players.length}/4 players · ${host?'Waiting for players…':'Waiting for host…'}</p><div id="menuActions" class="lobby-actions"></div></section></div>`,host?[
+  ['Start Game',()=>sendNet({type:'start'})],['Close Room',()=>sendNet({type:'closeRoom'})]
+ ]:[['Leave Room',()=>{leaveRoom();main()}]]);
+ inLobby=true;
+}
+function beginOnlineGame(message){
+ inLobby=false;S.seed=seed=message.seed;S.loop=message.level;P=null;marks.clear();for(const k in regionEpoch)delete regionEpoch[k];
+ start();if(S.loop){const host=remotePlayers.get(netOwnerId);if(host){P.x=host.x;P.y=host.y;P.a=host.angle}}
+ say('Room '+netCode+' · '+(remotePlayers.size+1)+' players');noteT=8;
+}
+function acceptRoom(message){online=true;netId=message.id;netCode=message.code;netOwnerId=message.ownerId;S.seed=seed=message.seed;S.loop=message.level;for(const k in regionEpoch)delete regionEpoch[k];for(const k in message.epochs||{})regionEpoch[k]=message.epochs[k];remotePlayers.clear();for(const p of message.players)if(p.id!==netId)remotePlayers.set(p.id,p);showLobby()}
+function connectRoom(mode,roomCode='',name=playerName){
  if(location.protocol==='file:')return menu('<h1>Host online</h1><p>Room hosting works after this game is deployed to Render. Open the public HTTPS game link first.</p>',[['Back',main]]);
  menu('<h1>Connecting…</h1><p>Opening the room server.</p>',[['Cancel',()=>{leaveRoom();main()}]]);
  const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/multiplayer';
  try{net=new WebSocket(url)}catch(e){return menu('<h1>Could not connect</h1><p>Try again after the server is online.</p>',[['Back',main]])}
- net.onopen=()=>sendNet(mode==='create'?{type:'create'}:{type:'join',code:roomCode});
+ net.onopen=()=>sendNet(mode==='create'?{type:'create',name}:{type:'join',code:roomCode,name});
  net.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
   if(m.type==='joined'){acceptRoom(m);return}
   if(m.type==='error'){menu('<h1>Room error</h1><p>'+String(m.message).replace(/[&<>"']/g,'')+'</p>',[['Back',()=>{leaveRoom();main()}]]);return}
-  if(m.type==='arrived'){remotePlayers.set(m.player.id,m.player);return}
-  if(m.type==='left'){remotePlayers.delete(m.id);const a=remoteActors.get(m.id);if(a)scene.remove(a);remoteActors.delete(m.id);return}
+  if(m.type==='arrived'){remotePlayers.set(m.player.id,m.player);if(inLobby)showLobby();return}
+  if(m.type==='left'){remotePlayers.delete(m.id);const a=remoteActors.get(m.id);if(a)scene.remove(a);remoteActors.delete(m.id);if(inLobby)showLobby();return}
   if(m.type==='state'){const p=remotePlayers.get(m.id)||{id:m.id};Object.assign(p,m);remotePlayers.set(m.id,p);return}
   if(m.type==='shift'){const key=m.x+','+m.y;regionEpoch[key]=Math.max(regionEpoch[key]||0,m.epoch);marks.clear();built='';return}
-  if(m.type==='owner'){netOwnerId=m.id;return}
+  if(m.type==='owner'){netOwnerId=m.id;if(inLobby)showLobby();return}
+  if(m.type==='closed'){leaveRoom();main();return}
+  if(m.type==='started'){beginOnlineGame(m);return}
   if(m.type==='level'&&m.from!==netId){S.loop=m.level;S.seed=seed=m.seed;newWorld(m.seed);P.x=P.y=1.5;P.a=0;sanity=100;syncLoop('hum',false);playSfx('transition',.42);banner('LEVEL 1','The yellow halls give way to concrete.')}
  };
  net.onclose=()=>{if(net){net=null;online=false;remotePlayers.clear();remoteActors.forEach(o=>scene.remove(o));remoteActors.clear();if(run){say('Room connection lost.');noteT=8}}};

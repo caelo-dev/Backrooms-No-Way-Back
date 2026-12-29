@@ -44,7 +44,7 @@ function removePlayer(ws) {
   ws.playerId = null;
 }
 function publicPlayers(room) {
-  return [...room.players.values()].map(({ id, x, y, angle, level }) => ({ id, x, y, angle, level }));
+  return [...room.players.values()].map(({ id, name, x, y, angle, level }) => ({ id, name, x, y, angle, level }));
 }
 
 wss.on('connection', (ws) => {
@@ -62,20 +62,22 @@ wss.on('connection', (ws) => {
       const roomCode = creating ? code() : String(message.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
       let room = rooms.get(roomCode);
       if (!creating && !room) return error(ws, 'Room not found. Check the code and try again.');
+      if (!creating && room.started) return error(ws, 'That game has already started.');
       if (creating) {
-        room = { code: roomCode, seed: crypto.randomInt(1, 0x7fffffff), level: 0, ownerId: null, epochs: {}, players: new Map() };
+        room = { code: roomCode, seed: crypto.randomInt(1, 0x7fffffff), level: 0, ownerId: null, epochs: {}, started: false, players: new Map() };
         rooms.set(roomCode, room);
       }
       if (room.players.size >= 4) return error(ws, 'That room is full (4 players max).');
 
       const id = crypto.randomUUID();
       if (!room.ownerId) room.ownerId = id;
-      const player = { id, ws, x: 1.5, y: 1.5, angle: 0, level: room.level, updated: Date.now() };
+      const name = String(message.name || '').trim().replace(/[<>]/g, '').slice(0, 18) || 'Player';
+      const player = { id, name, ws, x: 1.5, y: 1.5, angle: 0, level: room.level, updated: Date.now() };
       room.players.set(id, player);
       ws.room = room;
       ws.playerId = id;
       send(ws, { type: 'joined', id, code: room.code, ownerId: room.ownerId, seed: room.seed, level: room.level, epochs: room.epochs, players: publicPlayers(room) });
-      broadcast(room, { type: 'arrived', player: { id, x: player.x, y: player.y, angle: 0, level: player.level } }, ws);
+      broadcast(room, { type: 'arrived', player: { id, name, x: player.x, y: player.y, angle: 0, level: player.level } }, ws);
       return;
     }
 
@@ -83,6 +85,21 @@ wss.on('connection', (ws) => {
     const id = ws.playerId;
     if (!room || !id) return error(ws, 'Join a room first.');
     const player = room.players.get(id);
+    if (message.type === 'start') {
+      if (id !== room.ownerId) return error(ws, 'Only the host can start the game.');
+      if (room.started) return;
+      room.started = true;
+      broadcast(room, { type: 'started', seed: room.seed, level: room.level });
+      return;
+    }
+    if (message.type === 'closeRoom') {
+      if (id !== room.ownerId) return error(ws, 'Only the host can close the room.');
+      broadcast(room, { type: 'closed' });
+      rooms.delete(room.code);
+      for (const p of room.players.values()) { p.ws.room = null; p.ws.playerId = null; p.ws.close(1000, 'Room closed'); }
+      room.players.clear();
+      return;
+    }
     if (message.type === 'state') {
       const x = Number(message.x), y = Number(message.y), angle = Number(message.angle);
       if (![x, y, angle].every(Number.isFinite) || Math.abs(x) > 100000 || Math.abs(y) > 100000) return;
