@@ -405,24 +405,31 @@ const grinTexture=new T.TextureLoader().load('assets/grinning-entity.png');
 const grinMaterial=new T.SpriteMaterial({map:grinTexture,fog:false,depthWrite:false});
 const grinSprite=new T.Sprite(grinMaterial);grinSprite.scale.set(.72,.60,1);grinSprite.visible=false;scene.add(grinSprite);
 let grinTimer=0,spiderLife=0,spiderCooldown=28+Math.random()*18,spiderFacing=0;
-const spider=new T.Group(),spiderShell=new T.MeshBasicMaterial({color:0x24221e}),spiderShade=new T.MeshBasicMaterial({color:0x403b33}),spiderGlint=new T.MeshBasicMaterial({color:0x898273});
+const spider=new T.Group(),spiderShell=new T.MeshBasicMaterial({color:0x302d28}),spiderShade=new T.MeshBasicMaterial({color:0x514b41}),spiderGlint=new T.MeshBasicMaterial({color:0x918777});
 function spiderBlob(parent,pos,scale,material){const m=new T.Mesh(new T.SphereGeometry(1,36,28),material);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
-function spiderLimb(points,radius,material){const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));const m=new T.Mesh(new T.TubeGeometry(curve,48,radius,12,false),material);spider.add(m);for(let i=1;i<points.length-1;i++)spiderBlob(spider,points[i],[radius*1.45,radius*1.5,radius*1.45],material);return m}
-// Sculpted central mass, raised stalks and eight irregular articulated legs.
-spiderBlob(spider,[0,2.12,0],[.58,.38,.48],spiderShell);
-spiderBlob(spider,[0,2.29,-.16],[.52,.3,.5],spiderShade);
-spiderBlob(spider,[-.34,2.46,.06],[.25,.48,.23],spiderShade);
-spiderBlob(spider,[.32,2.51,-.08],[.3,.57,.29],spiderShell);
-spiderBlob(spider,[.32,2.97,-.08],[.34,.16,.32],spiderGlint);
-spiderBlob(spider,[-.02,2.55,.22],[.2,.35,.2],spiderShell);
-spiderBlob(spider,[-.02,2.86,.22],[.16,.13,.16],spiderGlint);
-for(const side of[-1,1])for(const zSide of[-1,1]){
- const s=side,z=zSide*.28;
- spiderLimb([[s*.36,2.12,z],[s*.86,2.38,z*1.8],[s*1.28,1.94,z*2.8],[s*1.38,.95,z*3.1],[s*1.62,.08,z*3.25]],.055,spiderShell);
-}
-spiderLimb([[-.28,2.02,.16],[-.52,1.5,.28],[-.19,.88,.4],[-.24,.05,.42]],.045,spiderShade);
-spiderLimb([[.22,2.03,-.12],[.48,1.56,-.3],[.18,.92,-.42],[.25,.04,-.47]],.048,spiderShell);
-spiderBlob(spider,[-.7,2.25,.13],[.13,.1,.11],spiderGlint);spiderBlob(spider,[.05,2.19,-.34],[.11,.1,.1],spiderGlint);
+function spiderLimb(points,radius,material){const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));const m=new T.Mesh(new T.TubeGeometry(curve,64,radius,10,false),material);spider.add(m);for(let i=1;i<points.length-1;i++)spiderBlob(spider,points[i],[radius*1.65,radius*1.8,radius*1.65],i%2?spiderShade:material);return m}
+// The creature has a detached-looking crown, a thin neck and six crooked stilt limbs.
+spiderBlob(spider,[.14,3.05,-.08],[.51,.38,.53],spiderShell);
+spiderBlob(spider,[-.34,3.00,.12],[.32,.29,.38],spiderShade);
+spiderBlob(spider,[.35,3.12,.18],[.32,.34,.31],spiderShade);
+spiderBlob(spider,[.16,3.30,-.10],[.38,.17,.42],spiderGlint);
+spiderLimb([[.08,2.82,-.04],[.02,2.62,-.02],[-.04,2.39,.02]],.075,spiderShell);
+const collar=new T.Mesh(new T.TorusGeometry(.48,.055,10,32),spiderShade);collar.rotation.x=Math.PI/2;collar.position.set(0,2.53,0);spider.add(collar);
+spiderBlob(spider,[0,2.03,0],[.39,.32,.32],spiderShell);
+spiderBlob(spider,[-.08,1.91,.16],[.26,.24,.25],spiderShade);
+spiderBlob(spider,[.20,2.13,-.08],[.25,.2,.24],spiderGlint);
+// Four long outer legs, each with a sharp knee and narrow planted foot.
+const outerLegs=[
+ [[-.25,2.02,.13],[-.72,2.14,.42],[-.98,1.54,.82],[-1.10,.72,1.04],[-1.26,.08,1.12]],
+ [[.24,2.04,.12],[.68,2.10,.43],[.92,1.48,.78],[1.02,.70,1.02],[1.18,.06,1.14]],
+ [[-.22,1.98,-.14],[-.65,2.02,-.46],[-.86,1.38,-.88],[-.98,.64,-1.10],[-1.10,.06,-1.22]],
+ [[.25,2.00,-.12],[.72,2.08,-.42],[.97,1.47,-.79],[1.08,.67,-1.02],[1.27,.06,-1.12]]
+];
+for(let i=0;i<outerLegs.length;i++)spiderLimb(outerLegs[i],i%2?.085:.10,spiderShell);
+// Two thinner inner limbs twist underneath the body like loose, tangled legs.
+spiderLimb([[-.12,1.92,.08],[-.34,1.52,.18],[-.10,1.12,.30],[-.32,.72,.24],[-.24,.08,.28]],.068,spiderShade);
+spiderLimb([[.13,1.91,-.06],[.38,1.54,-.22],[.12,1.17,-.35],[.35,.72,-.26],[.22,.06,-.34]],.064,spiderShell);
+spiderBlob(spider,[-.94,1.54,.79],[.13,.16,.13],spiderGlint);spiderBlob(spider,[.89,1.48,.76],[.13,.15,.13],spiderGlint);
 spider.visible=false;scene.add(spider,loot);
 let walk=0,prev=0,foot=0,scare=0;
 function clearRay(x,y,d,a){for(let r=.25;r<d;r+=.18)if(wall(Math.floor(x+Math.cos(a)*r),Math.floor(y+Math.sin(a)*r)))return false;return true}
