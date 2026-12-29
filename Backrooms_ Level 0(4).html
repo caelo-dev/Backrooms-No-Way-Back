@@ -319,12 +319,18 @@ function makeRemoteActor(id){
  for(const side of[-1,1]){const seam=cube(torso,strap,[.018,.46,.014],[side*.205,.23,.153]);seam.rotation.z=side*-.13;cube(torso,suit,[.075,.15,.024],[side*.14,.06,.17]);cube(torso,strap,[.08,.018,.028],[side*.14,-.02,.18]);for(let k=0;k<6;k++)cube(torso,strap,[.007,.007,.008],[side*.14,.005+k*.018,.187]);}
  cube(torso,strap,[.018,.46,.018],[0,.23,.174]);cube(torso,new T.MeshBasicMaterial({color:0xd9c38b}),[.006,.46,.006],[.012,.23,.184]);cube(torso,strap,[.15,.026,.03],[0,-.035,.172]);
  for(const side of[-1,1]){cube(torso,strap,[.095,.11,.025],[side*.11,.31,.153]);cube(torso,suit,[.08,.088,.012],[side*.11,.31,.169]);cube(torso,strap,[.1,.018,.03],[side*.11,.252,.166]);}
- const head=new T.Group();head.position.set(0,1.39,0);g.add(head);const hood=new T.Mesh(new T.SphereGeometry(.205,32,24),hoodMat);hood.position.set(0,.15,-.005);hood.scale.set(1.02,1.22,1.22);head.add(hood);
- // The hood's fabric lip wraps around the mask and overlaps its top edge.
- const hoodLip=ring(head,.155,.035,hoodMat,[0,.115,.118],[1,1.2,1]);hoodLip.rotation.x=.13;const hoodDrape=new T.Mesh(new T.SphereGeometry(.17,24,18),hoodMat);hoodDrape.position.set(0,-.005,.065);hoodDrape.scale.set(1.08,.42,.9);head.add(hoodDrape);
- const visor=new T.Mesh(new T.SphereGeometry(1,32,24),maskMat);visor.position.set(0,.135,.145);visor.scale.set(.115,.145,.055);head.add(visor);
- for(const x of[-.058,.058]){const rim=new T.Mesh(new T.CylinderGeometry(.057,.061,.038,24,2),glove),glass=new T.Mesh(new T.SphereGeometry(.052,24,16),lens);rim.rotation.x=Math.PI/2;rim.position.set(x,.17,.188);glass.position.set(x,.17,.207);glass.scale.set(1,.92,.28);head.add(rim,glass);const shine=cube(head,new T.MeshBasicMaterial({color:0xdce9e7}),[.008,.038,.004],[x-.012,.18,.222]);shine.rotation.z=-.2}
- for(const x of[-.105,.105]){const filter=new T.Mesh(new T.CylinderGeometry(.033,.044,.095,20,3),glove);filter.rotation.x=Math.PI/2;filter.position.set(x,.045,.19);head.add(filter);ring(head,.039,.006,strap,[x,.045,.241]);}
+ const head=new T.Group();head.position.set(0,1.39,0);g.add(head);
+ // Leave a real face opening in the hood instead of letting fabric cover the mask.
+ const hood=new T.Mesh(new T.SphereGeometry(.205,40,32,Math.PI/2+.8,Math.PI*2-1.6),hoodMat);hood.position.set(0,.15,-.005);hood.scale.set(1.02,1.22,1.22);head.add(hood);
+ // The padded hood edge sits over the top of the mask, framing its faceplate.
+ const hoodLip=ring(head,.155,.03,hoodMat,[0,.135,.185],[1,1.12,1]);hoodLip.rotation.x=.1;
+ const faceplate=new T.Mesh(new T.SphereGeometry(1,36,28),maskMat);faceplate.position.set(0,.125,.235);faceplate.scale.set(.135,.16,.052);head.add(faceplate);
+ const visor=new T.Mesh(new T.SphereGeometry(1,36,28),new T.MeshBasicMaterial({color:0x273337}));visor.position.set(0,.175,.273);visor.scale.set(.13,.105,.035);head.add(visor);
+ for(const x of[-.064,.064]){const rim=new T.Mesh(new T.CylinderGeometry(.057,.061,.038,32,3),glove),glass=new T.Mesh(new T.SphereGeometry(.052,32,24),new T.MeshBasicMaterial({color:0x83989a}));rim.rotation.x=Math.PI/2;rim.position.set(x,.19,.28);glass.position.set(x,.19,.307);glass.scale.set(1,.96,.34);head.add(rim,glass);const shine=cube(head,new T.MeshBasicMaterial({color:0xf0f6e8}),[.01,.047,.005],[x-.013,.203,.326]);shine.rotation.z=-.24}
+ const bridge=new T.Mesh(new T.SphereGeometry(.035,20,14),glove);bridge.position.set(0,.105,.306);bridge.scale.set(.85,1.5,.75);head.add(bridge);
+ const regulator=new T.Mesh(new T.CylinderGeometry(.031,.039,.075,24,4),glove);regulator.rotation.x=Math.PI/2;regulator.position.set(0,.025,.298);head.add(regulator);ring(head,.035,.007,strap,[0,.025,.338]);
+ for(const x of[-.112,.112]){const filter=new T.Mesh(new T.CylinderGeometry(.039,.049,.105,28,5),glove);filter.rotation.x=Math.PI/2;filter.position.set(x,.055,.292);head.add(filter);ring(head,.044,.007,strap,[x,.055,.347]);for(let k=-1;k<=1;k++){const vent=cube(head,strap,[.026,.006,.004],[x,.055+k*.014,.35]);vent.rotation.z=.12}}
+ for(const side of[-1,1]){const strapBand=cube(head,strap,[.11,.018,.018],[side*.14,.12,.17]);strapBand.rotation.y=side*.28}
  const arms=[],legs=[];
  for(const side of[-1,1]){
   const shoulder=new T.Group();shoulder.position.set(side*.235,1.2,0);g.add(shoulder);garment(shoulder,suit,.112,.105,.36,[0,-.13,0],[32,24],.075);ball(shoulder,suit,.112,[0,.015,0]);ring(shoulder,.093,.014,strap,[0,-.285,0]);
