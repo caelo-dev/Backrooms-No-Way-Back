@@ -38,7 +38,7 @@ app.post('/api/admin/session', (req, res) => {
 });
 app.post('/api/admin/command', adminAuth, (req, res) => {
   const command = String(req.body?.command || '');
-  if (!['grin', 'spider', 'invincible'].includes(command)) return res.status(400).json({ error: 'Unknown command.' });
+  if (!['grin', 'bacteria', 'invincible'].includes(command)) return res.status(400).json({ error: 'Unknown command.' });
   res.json({ ok: true, command, enabled: !!req.body?.enabled });
 });
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, gameFile)));
@@ -165,7 +165,7 @@ wss.on('connection', (ws) => {
     if (message.type === 'admin') {
       const expiry = adminSessions.get(String(message.token || ''));
       const command = String(message.command || '');
-      if (!expiry || expiry < Date.now() || !['grin', 'spider', 'invincible'].includes(command)) return error(ws, 'Admin session expired or command denied.');
+      if (!expiry || expiry < Date.now() || !['grin', 'bacteria', 'invincible'].includes(command)) return error(ws, 'Admin session expired or command denied.');
       if (command === 'invincible') send(ws, { type: 'adminEvent', command, enabled: !!message.enabled });
       else broadcast(room, { type: 'adminEvent', command });
     }

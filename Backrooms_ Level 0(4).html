@@ -182,7 +182,7 @@ function connectRoom(mode,roomCode='',name=playerName){
   if(m.type==='state'){const p=remotePlayers.get(m.id)||{id:m.id};Object.assign(p,m);remotePlayers.set(m.id,p);return}
   if(m.type==='shift'){const key=m.x+','+m.y;regionEpoch[key]=Math.max(regionEpoch[key]||0,m.epoch);marks.clear();built='';return}
   if(m.type==='mark'){if(m.id!==netId)mark(tapeMat,m.x,m.y,.07,.34,-m.angle-Math.PI/2,m.expires);return}
-  if(m.type==='adminEvent'){if(m.command==='grin')spawnGrin(true);else if(m.command==='spider')spawnSpider(true);else if(m.command==='invincible'){adminGod=!!m.enabled;if(adminGod)vit.health=100;say(adminGod?'You feel strangely untouchable.':'The protection fades.')}return}
+  if(m.type==='adminEvent'){if(m.command==='grin')spawnGrin(true);else if(m.command==='bacteria')spawnBacteria(true);else if(m.command==='invincible'){adminGod=!!m.enabled;if(adminGod)vit.health=100;say(adminGod?'You feel strangely untouchable.':'The protection fades.')}return}
   if(m.type==='owner'){netOwnerId=m.id;if(inLobby)showLobby();return}
   if(m.type==='closed'){leaveRoom();main();return}
   if(m.type==='started'){beginOnlineGame(m);return}
@@ -404,33 +404,29 @@ const paper=mat({map:map(WALL),side:T.DoubleSide});
 const grinTexture=new T.TextureLoader().load('assets/grinning-entity.png');
 const grinMaterial=new T.SpriteMaterial({map:grinTexture,fog:false,depthWrite:false});
 const grinSprite=new T.Sprite(grinMaterial);grinSprite.scale.set(.72,.60,1);grinSprite.visible=false;scene.add(grinSprite);
-let grinTimer=0,spiderLife=0,spiderCooldown=28+Math.random()*18,spiderFacing=0;
-const spider=new T.Group(),spiderShell=new T.MeshBasicMaterial({color:0x302d28}),spiderShade=new T.MeshBasicMaterial({color:0x514b41}),spiderGlint=new T.MeshBasicMaterial({color:0x918777});
-function spiderBlob(parent,pos,scale,material){const m=new T.Mesh(new T.SphereGeometry(1,36,28),material);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
-function spiderLimb(points,radius,material){const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));const m=new T.Mesh(new T.TubeGeometry(curve,64,radius,10,false),material);spider.add(m);for(let i=1;i<points.length-1;i++)spiderBlob(spider,points[i],[radius*1.65,radius*1.8,radius*1.65],i%2?spiderShade:material);return m}
-// The creature has a detached-looking crown, a thin neck and six crooked stilt limbs.
-spiderBlob(spider,[.14,3.05,-.08],[.51,.38,.53],spiderShell);
-spiderBlob(spider,[-.34,3.00,.12],[.32,.29,.38],spiderShade);
-spiderBlob(spider,[.35,3.12,.18],[.32,.34,.31],spiderShade);
-spiderBlob(spider,[.16,3.30,-.10],[.38,.17,.42],spiderGlint);
-spiderLimb([[.08,2.82,-.04],[.02,2.62,-.02],[-.04,2.39,.02]],.075,spiderShell);
-const collar=new T.Mesh(new T.TorusGeometry(.48,.055,10,32),spiderShade);collar.rotation.x=Math.PI/2;collar.position.set(0,2.53,0);spider.add(collar);
-spiderBlob(spider,[0,2.03,0],[.39,.32,.32],spiderShell);
-spiderBlob(spider,[-.08,1.91,.16],[.26,.24,.25],spiderShade);
-spiderBlob(spider,[.20,2.13,-.08],[.25,.2,.24],spiderGlint);
-// Four long outer legs, each with a sharp knee and narrow planted foot.
-const outerLegs=[
- [[-.25,2.02,.13],[-.72,2.14,.42],[-.98,1.54,.82],[-1.10,.72,1.04],[-1.26,.08,1.12]],
- [[.24,2.04,.12],[.68,2.10,.43],[.92,1.48,.78],[1.02,.70,1.02],[1.18,.06,1.14]],
- [[-.22,1.98,-.14],[-.65,2.02,-.46],[-.86,1.38,-.88],[-.98,.64,-1.10],[-1.10,.06,-1.22]],
- [[.25,2.00,-.12],[.72,2.08,-.42],[.97,1.47,-.79],[1.08,.67,-1.02],[1.27,.06,-1.12]]
-];
-for(let i=0;i<outerLegs.length;i++)spiderLimb(outerLegs[i],i%2?.085:.10,spiderShell);
-// Two thinner inner limbs twist underneath the body like loose, tangled legs.
-spiderLimb([[-.12,1.92,.08],[-.34,1.52,.18],[-.10,1.12,.30],[-.32,.72,.24],[-.24,.08,.28]],.068,spiderShade);
-spiderLimb([[.13,1.91,-.06],[.38,1.54,-.22],[.12,1.17,-.35],[.35,.72,-.26],[.22,.06,-.34]],.064,spiderShell);
-spiderBlob(spider,[-.94,1.54,.79],[.13,.16,.13],spiderGlint);spiderBlob(spider,[.89,1.48,.76],[.13,.15,.13],spiderGlint);
-spider.visible=false;scene.add(spider,loot);
+let grinTimer=0,bacteriaLife=0,bacteriaCooldown=28+Math.random()*18,bacteriaFacing=0;
+const bacteria=new T.Group(),bacteriaShell=new T.MeshBasicMaterial({color:0x302d28}),bacteriaShade=new T.MeshBasicMaterial({color:0x514b41}),bacteriaGlint=new T.MeshBasicMaterial({color:0x918777});
+function bacteriaBlob(parent,pos,scale,material){const m=new T.Mesh(new T.SphereGeometry(1,36,28),material);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
+function bacteriaLimb(points,radius,material){const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));const m=new T.Mesh(new T.TubeGeometry(curve,64,radius,10,false),material);bacteria.add(m);for(let i=1;i<points.length-1;i++)bacteriaBlob(bacteria,points[i],[radius*1.65,radius*1.8,radius*1.65],i%2?bacteriaShade:material);return m}
+// Bacteria: a lumpy crown above a narrow body, with two long arms and two legs.
+bacteriaBlob(bacteria,[.14,3.05,-.08],[.51,.38,.53],bacteriaShell);
+bacteriaBlob(bacteria,[-.34,3.00,.12],[.32,.29,.38],bacteriaShade);
+bacteriaBlob(bacteria,[.35,3.12,.18],[.32,.34,.31],bacteriaShade);
+bacteriaBlob(bacteria,[.16,3.30,-.10],[.38,.17,.42],bacteriaGlint);
+bacteriaBlob(bacteria,[.02,2.60,-.01],[.095,.32,.11],bacteriaShell);
+const collar=new T.Mesh(new T.TorusGeometry(.48,.055,10,32),bacteriaShade);collar.rotation.x=Math.PI/2;collar.position.set(0,2.53,0);bacteria.add(collar);
+bacteriaBlob(bacteria,[0,2.03,0],[.39,.32,.32],bacteriaShell);
+bacteriaBlob(bacteria,[-.08,1.91,.16],[.26,.24,.25],bacteriaShade);
+bacteriaBlob(bacteria,[.20,2.13,-.08],[.25,.2,.24],bacteriaGlint);
+// Two long, sideways arms bend down into blunt hooked hands.
+bacteriaLimb([[-.28,2.04,.02],[-.72,2.18,.10],[-1.18,2.20,.18],[-1.43,1.96,.21],[-1.50,1.62,.24]],.085,bacteriaShell);
+bacteriaLimb([[.28,2.04,.02],[.72,2.16,-.10],[1.16,2.10,-.18],[1.39,1.82,-.22],[1.48,1.48,-.26]],.082,bacteriaShell);
+bacteriaBlob(bacteria,[-1.49,1.62,.24],[.12,.19,.12],bacteriaGlint);bacteriaBlob(bacteria,[1.48,1.48,-.26],[.12,.19,.12],bacteriaGlint);
+// Exactly two long, spindly legs descend from the pelvis, each with one crooked knee.
+bacteriaLimb([[-.15,1.78,.06],[-.26,1.28,.10],[-.52,.78,.28],[-.47,.40,.42],[-.58,.06,.47]],.075,bacteriaShade);
+bacteriaLimb([[.15,1.78,-.04],[.24,1.25,-.12],[.52,.78,-.28],[.48,.38,-.42],[.62,.06,-.48]],.073,bacteriaShell);
+bacteriaBlob(bacteria,[-.58,.08,.47],[.13,.09,.16],bacteriaGlint);bacteriaBlob(bacteria,[.62,.08,-.48],[.13,.09,.16],bacteriaGlint);
+bacteria.visible=false;scene.add(bacteria,loot);
 let walk=0,prev=0,foot=0,scare=0;
 function clearRay(x,y,d,a){for(let r=.25;r<d;r+=.18)if(wall(Math.floor(x+Math.cos(a)*r),Math.floor(y+Math.sin(a)*r)))return false;return true}
 function spawnGrin(force=false){
@@ -441,18 +437,18 @@ function spawnGrin(force=false){
  return false;
 }
 const trailMat=new T.MeshBasicMaterial({color:0x171611});
-function spawnSpider(force=false){
+function spawnBacteria(force=false){
  if(!P||(!force&&(calm||S.loop)))return false;
  for(let i=0;i<12;i++){const a=P.a+(Math.random()-.5)*.62,d=5.2+Math.random()*1.8;if(!clearRay(P.x,P.y,d,a))continue;
-  spider.scale.setScalar(.30);spider.position.set(P.x+Math.cos(a)*d,0,P.y+Math.sin(a)*d);spiderFacing=Math.atan2(P.x-spider.position.x,P.y-spider.position.z);spiderLife=7+Math.random()*6;spider.visible=true;for(let i=0;i<3;i++)mark(trailMat,spider.position.x+(Math.random()-.5)*.3,spider.position.z+(Math.random()-.5)*.3,.06+Math.random()*.035,.07+Math.random()*.035,Math.random()*Math.PI,Date.now()+120000);return true}
+  bacteria.scale.setScalar(.30);bacteria.position.set(P.x+Math.cos(a)*d,0,P.y+Math.sin(a)*d);bacteriaFacing=Math.atan2(P.x-bacteria.position.x,P.y-bacteria.position.z);bacteriaLife=7+Math.random()*6;bacteria.visible=true;for(let i=0;i<3;i++)mark(trailMat,bacteria.position.x+(Math.random()-.5)*.3,bacteria.position.z+(Math.random()-.5)*.3,.06+Math.random()*.035,.07+Math.random()*.035,Math.random()*Math.PI,Date.now()+120000);return true}
  return false;
 }
 function animate(){
  const now=performance.now()/1000;
  grinSprite.visible=grinTimer>0&&blackout>0;
  if(grinSprite.visible)grinMaterial.opacity=Math.min(1,grinTimer*1.7);
- spider.visible=spiderLife>0;
- if(spider.visible){spider.rotation.y=spiderFacing+Math.sin(now*1.8)*.025;spider.position.y=Math.sin(now*2.7)*.025;spider.rotation.z=Math.sin(now*.9)*.012}
+ bacteria.visible=bacteriaLife>0;
+ if(bacteria.visible){bacteria.rotation.y=bacteriaFacing+Math.sin(now*1.8)*.025;bacteria.position.y=Math.sin(now*2.7)*.025;bacteria.rotation.z=Math.sin(now*.9)*.012}
 }
 const M=new T.Matrix4();let built='';
 let then=0;
@@ -631,8 +627,8 @@ function adminPanel(){
  const panel=$('adminPanel'),card=$('adminCard');panel.classList.add('open');panel.setAttribute('aria-hidden','false');
  const close=()=>{panel.classList.remove('open');panel.setAttribute('aria-hidden','true');if(run)cv.focus()};
  if(!adminToken){card.innerHTML='<h2>Admin access</h2><p>Enter the server access code.</p><input id="adminCodeInput" type="password" autocomplete="off" placeholder="Access code"><div id="adminError"></div><button id="adminLogin">Unlock panel</button><button id="adminClose">Close</button>';const input=$('adminCodeInput');$('adminClose').onclick=close;$('adminLogin').onclick=async()=>{const b=$('adminLogin');b.disabled=true;try{const r=await fetch('/api/admin/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:input.value})}),d=await r.json();if(!r.ok)throw Error(d.error||'Access denied.');adminToken=d.token;adminPanel()}catch(e){$('adminError').textContent=e.message;$('adminError').style.color='#e99'}finally{if($('adminLogin'))$('adminLogin').disabled=false}};input.focus();return}
- card.innerHTML=`<h2>Admin panel</h2><p>${adminGod?'Invincibility is on.':'Testing controls are ready.'}</p><button data-admin="grin">Spawn Grin</button><button data-admin="spider">Spawn Spider</button><button data-admin="invincible">${adminGod?'Turn invincibility off':'Turn invincibility on'}</button><button id="adminClose">Close panel</button>`;
- card.querySelectorAll('[data-admin]').forEach(b=>b.onclick=async()=>{const command=b.dataset.admin,enabled=command==='invincible'?!adminGod:false;try{const r=await fetch('/api/admin/command',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken},body:JSON.stringify({command,enabled})});if(!r.ok)throw Error('Admin session expired.');if(online)sendNet({type:'admin',token:adminToken,command,enabled});if(command==='invincible'){adminGod=enabled;if(adminGod)vit.health=100}else if(!online&&command==='grin')spawnGrin(true);else if(!online&&command==='spider')spawnSpider(true);adminPanel()}catch(e){adminToken='';card.innerHTML='<h2>Admin session</h2><p>'+safeText(e.message)+'</p><button id="adminClose">Close</button>';$('adminClose').onclick=close}});$('adminClose').onclick=close;
+ card.innerHTML=`<h2>Admin panel</h2><p>${adminGod?'Invincibility is on.':'Testing controls are ready.'}</p><button data-admin="grin">Spawn Grin</button><button data-admin="bacteria">Spawn Bacteria</button><button data-admin="invincible">${adminGod?'Turn invincibility off':'Turn invincibility on'}</button><button id="adminClose">Close panel</button>`;
+ card.querySelectorAll('[data-admin]').forEach(b=>b.onclick=async()=>{const command=b.dataset.admin,enabled=command==='invincible'?!adminGod:false;try{const r=await fetch('/api/admin/command',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken},body:JSON.stringify({command,enabled})});if(!r.ok)throw Error('Admin session expired.');if(online)sendNet({type:'admin',token:adminToken,command,enabled});if(command==='invincible'){adminGod=enabled;if(adminGod)vit.health=100}else if(!online&&command==='grin')spawnGrin(true);else if(!online&&command==='bacteria')spawnBacteria(true);adminPanel()}catch(e){adminToken='';card.innerHTML='<h2>Admin session</h2><p>'+safeText(e.message)+'</p><button id="adminClose">Close</button>';$('adminClose').onclick=close}});$('adminClose').onclick=close;
 }
 // banners, chimes, tutorial, intro, title
 let queue=[],bannerT=0,lastLoop=0,lastBag=0,step3=12,intro=null,title=false;
@@ -640,8 +636,8 @@ const banner=(a,b,t=3)=>queue.push([a,b,t]);
 const count=()=>Object.values(bag).reduce((a,b)=>a+b,0);
 function watchProgress(dt){
  for(const o of [...marks.children])if(o.userData.expires&&o.userData.expires<Date.now())marks.remove(o);
- grinTimer=Math.max(0,grinTimer-dt);spiderLife=Math.max(0,spiderLife-dt);spiderCooldown-=dt;
- if(spiderCooldown<=0){spiderCooldown=35+Math.random()*45;if(!sheltered()&&!blackout&&!spiderLife&&Math.random()<.32)spawnSpider()}
+ grinTimer=Math.max(0,grinTimer-dt);bacteriaLife=Math.max(0,bacteriaLife-dt);bacteriaCooldown-=dt;
+ if(bacteriaCooldown<=0){bacteriaCooldown=35+Math.random()*45;if(!sheltered()&&!blackout&&!bacteriaLife&&Math.random()<.32)spawnBacteria()}
  if(!S.loop&&(quiet-=dt)<0){quiet=55+Math.random()*65;if(Math.random()<.38){say(['A voice turns into static.','Something scratches inside the wall.','The fluorescent hum drops out for a moment.'][Math.random()*3|0]);playSfx('outpost',.025)}}
  if(S.loop&&(quiet-=dt)<0){quiet=30+Math.random()*50;if(Math.random()<.3){say('A pipe knocks overhead.');playSfx('crate',.08)}}
  $('tip').textContent='';
