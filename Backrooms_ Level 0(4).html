@@ -310,7 +310,7 @@ function makeRemoteActor(id){
   const hip=new T.Group();hip.position.set(side*.09,.69,0);g.add(hip);cube(hip,pants,[.14,.33,.15],[0,-.165,0]);
   const knee=new T.Group();knee.position.y=-.33;hip.add(knee);ball(knee,pants,.067,[0,0,0]);cube(knee,pants,[.12,.31,.13],[0,-.15,0]);cube(knee,hair,[.145,.075,.22],[0,-.315,.035]);legs.push({hip,knee});
  }
- g.userData={rig:{torso,head,arms,legs,phase:seed/1000}};scene.add(g);return g;
+ g.scale.setScalar(.56);g.userData={rig:{torso,head,arms,legs,phase:seed/1000}};scene.add(g);return g;
 }
 scene.background=new T.Color(0);scene.fog=new T.Fog(0,1,9);cam.rotation.order='YXZ';
 const map=(c,rx=1,ry=rx)=>{const t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t};
