@@ -295,22 +295,26 @@ const grime=(r,n,size)=>{for(let i=0;i<n;i++)r(['#0003','#0005','#5b2c1644','#ff
 const T=THREE,R=new T.WebGLRenderer({canvas:cv}),scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.05,60),remoteActors=new Map();
 function makeRemoteActor(id){
  let seed=0;for(const c of id)seed=(seed*31+c.charCodeAt(0))>>>0;
- const g=new T.Group(),hue=(seed%360)/360,shirtColor=new T.Color().setHSL(hue,.34,.48),shirtCanvas=document.createElement('canvas'),pantsCanvas=document.createElement('canvas');
+ const g=new T.Group(),shirtCanvas=document.createElement('canvas'),pantsCanvas=document.createElement('canvas');
  function fabric(canvas,color,salt){canvas.width=canvas.height=64;const q=canvas.getContext('2d');q.fillStyle=color;q.fillRect(0,0,64,64);let r=seed^salt;const rand=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296};for(let i=0;i<130;i++){q.fillStyle=rand()>.5?'#ffffff12':'#00000018';q.fillRect(rand()*64|0,rand()*64|0,1+rand()*3|0,1+rand()*4|0)}q.fillStyle='#00000028';q.fillRect(8,0,2,64);q.fillRect(54,0,2,64);q.fillStyle='#ffffff18';q.fillRect(9,0,1,64);return new T.CanvasTexture(canvas)}
- const shirtTex=fabric(shirtCanvas,'#'+shirtColor.getHexString(),17),pantsTex=fabric(pantsCanvas,'#45484b',41);shirtTex.magFilter=pantsTex.magFilter=T.NearestFilter;shirtTex.minFilter=pantsTex.minFilter=T.NearestFilter;
- const shirt=new T.MeshBasicMaterial({map:shirtTex}),pants=new T.MeshBasicMaterial({map:pantsTex}),skin=new T.MeshBasicMaterial({color:0xbba38a}),hair=new T.MeshBasicMaterial({color:0x292621}),eye=new T.MeshBasicMaterial({color:0x171614});
+ const suitTex=fabric(shirtCanvas,'#d7ad18',17),pantsTex=fabric(pantsCanvas,'#c89e16',41);suitTex.magFilter=pantsTex.magFilter=T.NearestFilter;suitTex.minFilter=pantsTex.minFilter=T.NearestFilter;
+ const suit=new T.MeshBasicMaterial({map:suitTex}),pants=new T.MeshBasicMaterial({map:pantsTex}),skin=new T.MeshBasicMaterial({color:0xbba38a}),hoodMat=new T.MeshBasicMaterial({map:suitTex}),glove=new T.MeshBasicMaterial({color:0x171715}),maskMat=new T.MeshBasicMaterial({color:0x17191a}),lens=new T.MeshBasicMaterial({color:0xb9c4c6}),strap=new T.MeshBasicMaterial({color:0x302d22});
  const cube=(parent,material,size,pos)=>{const o=new T.Mesh(new T.BoxGeometry(...size),material);o.position.set(...pos);parent.add(o);return o},ball=(parent,material,r,pos)=>{const o=new T.Mesh(new T.SphereGeometry(r,5,4),material);o.position.set(...pos);parent.add(o);return o};
+ const tank=new T.Mesh(new T.CylinderGeometry(.13,.15,.5,8),new T.MeshBasicMaterial({map:pantsTex}));tank.position.set(0,1.04,-.22);g.add(tank);for(const y of[.82,1.26]){const band=new T.Mesh(new T.CylinderGeometry(.155,.155,.035,8),strap);band.position.set(0,y,-.22);g.add(band)}
  const pelvis=new T.Group();pelvis.position.y=.77;g.add(pelvis);cube(pelvis,pants,[.3,.19,.19],[0,0,0]);
- const torso=new T.Group();torso.position.y=.85;g.add(torso);cube(torso,shirt,[.37,.42,.22],[0,.21,0]);cube(torso,skin,[.1,.12,.1],[0,.49,0]);
- const head=new T.Group();head.position.set(0,1.39,0);g.add(head);cube(head,skin,[.24,.27,.22],[0,.12,0]);cube(head,hair,[.25,.075,.23],[0,.26,0]);cube(head,eye,[.035,.025,.012],[-.052,.14,.116]);cube(head,eye,[.035,.025,.012],[.052,.14,.116]);
+ const torso=new T.Group();torso.position.y=.85;g.add(torso);cube(torso,suit,[.37,.42,.22],[0,.21,0]);cube(torso,skin,[.1,.12,.1],[0,.49,0]);cube(torso,strap,[.045,.4,.018],[-.145,.21,.122]);cube(torso,strap,[.045,.4,.018],[.145,.21,.122]);cube(torso,strap,[.34,.045,.02],[0,.035,.12]);
+ const head=new T.Group();head.position.set(0,1.39,0);g.add(head);cube(head,skin,[.24,.27,.22],[0,.12,0]);const hood=new T.Mesh(new T.SphereGeometry(.19,8,6),hoodMat);hood.position.set(0,.15,-.015);hood.scale.set(1,1.18,1.14);head.add(hood);
+ cube(head,maskMat,[.19,.15,.075],[0,.065,.155]);cube(head,maskMat,[.21,.045,.08],[0,-.015,.15]);
+ for(const x of[-.062,.062]){const rim=new T.Mesh(new T.CylinderGeometry(.063,.063,.035,8),glove),glass=new T.Mesh(new T.CylinderGeometry(.049,.049,.012,8),lens);rim.rotation.x=glass.rotation.x=Math.PI/2;rim.position.set(x,.16,.18);glass.position.set(x,.16,.204);head.add(rim,glass)}
+ for(const x of[-.105,.105]){const filter=new T.Mesh(new T.CylinderGeometry(.033,.04,.09,7),glove);filter.rotation.x=Math.PI/2;filter.position.set(x,.045,.2);head.add(filter)}
  const arms=[],legs=[];
  for(const side of[-1,1]){
-  const shoulder=new T.Group();shoulder.position.set(side*.235,1.2,0);g.add(shoulder);ball(shoulder,shirt,.075,[0,0,0]);cube(shoulder,shirt,[.125,.25,.13],[0,-.13,0]);
-  const elbow=new T.Group();elbow.position.y=-.255;shoulder.add(elbow);ball(elbow,skin,.061,[0,0,0]);cube(elbow,shirt,[.105,.235,.11],[0,-.12,0]);cube(elbow,skin,[.09,.09,.095],[0,-.285,.015]);arms.push({shoulder,elbow});
+  const shoulder=new T.Group();shoulder.position.set(side*.235,1.2,0);g.add(shoulder);ball(shoulder,suit,.075,[0,0,0]);cube(shoulder,suit,[.125,.25,.13],[0,-.13,0]);
+  const elbow=new T.Group();elbow.position.y=-.255;shoulder.add(elbow);ball(elbow,suit,.061,[0,0,0]);cube(elbow,suit,[.105,.235,.11],[0,-.12,0]);cube(elbow,glove,[.09,.09,.095],[0,-.285,.015]);arms.push({shoulder,elbow});
   const hip=new T.Group();hip.position.set(side*.09,.69,0);g.add(hip);cube(hip,pants,[.14,.33,.15],[0,-.165,0]);
-  const knee=new T.Group();knee.position.y=-.33;hip.add(knee);ball(knee,pants,.067,[0,0,0]);cube(knee,pants,[.12,.31,.13],[0,-.15,0]);cube(knee,hair,[.145,.075,.22],[0,-.315,.035]);legs.push({hip,knee});
+  const knee=new T.Group();knee.position.y=-.33;hip.add(knee);ball(knee,pants,.067,[0,0,0]);cube(knee,pants,[.12,.31,.13],[0,-.15,0]);cube(knee,glove,[.145,.075,.22],[0,-.315,.035]);legs.push({hip,knee});
  }
- g.scale.setScalar(.56);g.userData={rig:{torso,head,arms,legs,phase:seed/1000}};scene.add(g);return g;
+ g.scale.setScalar(.48);g.userData={rig:{torso,head,arms,legs,phase:seed/1000}};scene.add(g);return g;
 }
 scene.background=new T.Color(0);scene.fog=new T.Fog(0,1,9);cam.rotation.order='YXZ';
 const map=(c,rx=1,ry=rx)=>{const t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t};
